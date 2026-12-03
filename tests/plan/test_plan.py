@@ -15,7 +15,7 @@ from editmetry.plan.validate import main as validate_main
 from editmetry.plan.validate import validate
 from editmetry.schema import errors as schema_errors
 
-from helpers import fixture_documents
+from plan_helpers import fixture_documents
 
 
 def test_anchors_resolve_offsets_errors_and_turkish_case() -> None:
