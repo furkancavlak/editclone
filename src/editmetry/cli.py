@@ -26,11 +26,17 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "check": ("editmetry.check.report", "main"),
     "view": ("editmetry.view.build", "main"),
     "run": ("editmetry.pipeline", "main"),
+    # learning side (docs/contracts.md, sections 16 to 22)
+    "prepare": ("editmetry.learn.prepare", "main"),
+    "frames": ("editmetry.learn.frames", "main"),
+    "collate": ("editmetry.learn.collate", "main"),
+    "verify": ("editmetry.learn.verify", "main"),
+    "library": ("editmetry.library.store", "main"),
 }
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="editmetry", description="Measure a reference video's editing language and apply it to raw talking footage.")
+    p = argparse.ArgumentParser(prog="editmetry", description="Learn an editor's style or a single effect from finished videos, frame by frame, and apply it to your own recording.")
     p.add_argument("--version", action="version", version=f"editmetry {__version__}")
     sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
@@ -78,6 +84,34 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", required=True, metavar="DIR")
     s.add_argument("--lang", default="auto")
     s.add_argument("--target-seconds", type=float, default=None)
+
+    s = sub.add_parser("prepare", help="turn a reference video or clip into a work folder: every frame as strips, difference strips, overview, chunks")
+    s.add_argument("video")
+    s.add_argument("--out", required=True, metavar="DIR")
+    s.add_argument("--lang", default="auto", help="speech language code, e.g. tr, en (default: detect)")
+    s.add_argument("--chunk-seconds", type=float, default=8.0, help="target length of one watcher chunk (default 8)")
+    s.add_argument("--frame-width", type=int, default=None, metavar="PX", help="tile width in the strips (default 384 portrait, 768 landscape)")
+    s.add_argument("--no-speech", action="store_true", help="skip word timing")
+
+    s = sub.add_parser("frames", help="write a range of frames at full size (or a cropped region) for a closer look")
+    s.add_argument("work_dir")
+    s.add_argument("--range", required=True, metavar="A-B", help="frame range, end exclusive, e.g. 120-135")
+    s.add_argument("--roi", default=None, metavar="x,y,w,h", help="normalized region to crop, e.g. 0.1,0.6,0.8,0.2")
+    s.add_argument("--width", type=int, default=None, metavar="PX", help="force the tile width")
+
+    s = sub.add_parser("collate", help="merge the watchers' observation files into one learned timeline and cross-check it against the measurements")
+    s.add_argument("work_dir")
+    s.add_argument("--out", default=None, metavar="FILE")
+
+    s = sub.add_parser("verify", help="check a learning file (prepare, observations, learned timeline, rules, editor, effect) or a library record folder")
+    s.add_argument("path")
+    s.add_argument("--prepare", default=None, metavar="DIR", help="work folder the file belongs to")
+
+    s = sub.add_parser("library", help="list or check what has been learned")
+    s.add_argument("action", choices=["list", "check"])
+    s.add_argument("record_dir", nargs="?", default=None, help="record folder (for check)")
+    s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: EDITMETRY_LIBRARY or ~/editmetry-library)")
+    s.add_argument("--json", action="store_true", help="print the listing as JSON")
     return p
 
 

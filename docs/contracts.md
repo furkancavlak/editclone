@@ -2,7 +2,18 @@
 
 Binding for every module. The JSON Schemas in `schemas/` are the machine-checked part; this file explains meaning and rules the schemas cannot express. Only the maintainer edits this file and `schemas/`.
 
-## 1. Pipeline
+## 0. Product (direction since 2026-12-03)
+
+Editmetry is a **learning library**. It learns two kinds of things from finished videos and keeps each in its own shelf:
+
+1. **An editor's style**, from one or more finished videos of that editor. More footage, better style.
+2. **A single effect**, from a 10 to 15 second clip.
+
+What was learned is then **applied** to the user's own recording. Learning is done by AI agents that look at **every frame**; the engine prepares what they look at, checks what they write and renders the result. Sections 16 to 22 define the learning side. Sections 1 to 15 define the apply side and the measuring tools; the measurements are now the agents' map and cross-check, not the product's centre. The style card (section 5) and the eight measures (section 8) stay as a numeric summary.
+
+Words used everywhere: **reference** is the finished video whose editing we want to copy. **recording** is the user's own uncut footage.
+
+## 1. Pipeline (apply side)
 
 ```
 reference.mp4 ── measure ──▶ measure.json ── card ──▶ style-card.json ─┐
@@ -48,6 +59,13 @@ The model (or the rule-based planner) chooses words and meanings. The engine com
 | `check <DIR> --ref <measure.json>` | `editmetry.check.report` | `DIR/final.mp4`, reference measure | `DIR/out-measure/measure.json`, `DIR/quality-report.json` |
 | `view <DIR> [--open]` | `editmetry.view.build` | everything in DIR | `DIR/report.html` |
 | `run <reference> <raw> --out DIR` | `editmetry.pipeline` | two videos | all of the above under DIR |
+| `prepare <video> --out DIR [--lang] [--chunk-seconds] [--frame-width] [--no-speech]` | `editmetry.learn.prepare` | reference video or clip | work folder (section 17) |
+| `frames <DIR> --range A-B [--roi x,y,w,h] [--width N]` | `editmetry.learn.frames` | work folder | full-size frames under `DIR/zoom/`, paths on stdout |
+| `collate <DIR> [--out FILE]` | `editmetry.learn.collate` | `DIR/observations/c*.json`, measure | `DIR/learned-timeline.json` (section 19) |
+| `verify <file or record dir> [--prepare DIR]` | `editmetry.learn.verify` | any learning file or library record | error list on stdout; exit 0 valid, 1 invalid |
+| `library list [--json]` · `library check <record dir>` | `editmetry.library.store` | library (section 20) | listing or error list |
+
+Every learning command accepts `--library PATH` where it touches the library.
 
 Exit codes: 0 success; 1 the command ran and the answer is negative (invalid plan, failed doctor); 2 usage error, missing input, or command not built. Errors go to stderr as one line, English first then Turkish after ` / `. No traceback for expected failures (missing file, no speech found, ffmpeg missing).
 
@@ -270,3 +288,227 @@ What `plan.compile.compile` returns and every renderer consumes. Everything is a
 | `caption_active_word` | text.caption | `color` hex (`#FFE14A`) | modifies the caption groups inside its range: the word being spoken takes this color |
 
 Two `video.transform` events never overlap. Safe area for captions and graphics: x 0.06..0.94, y 0.10..0.80 of the output frame.
+
+## 16. Learning flow
+
+```
+reference video(s) ── prepare ──▶ work folder: every frame as strips, difference strips, overview, chunks
+     ├─ watcher agent per chunk ──▶ observations/cNN.json ── verify
+     ├─ collate ──▶ learned-timeline.json (+ cross-check against measure.json)
+     └─ interpreter agents ──▶ library/editors/<name>/  editor.json, style.md, rules.json, timeline/<sha>.json
+
+10-15 s clip ── prepare ──▶ work folder ── analyst agent ──▶ recipe ── render ── compare (rounds) ── generalization test
+     └──▶ library/effects/<name>/  effect.json, recipe/, preview.mp4, match.json, notes.md
+
+recording ── measure ──▶ plan (agent reading rules.json and style.md, or --auto) ── validate ── render ── check
+```
+
+- **No frame is dropped.** Everything a watcher is given contains every frame of its range. Measurements point at places worth a closer look; they never remove frames.
+- The engine never calls a model. Agents read images and JSON the engine wrote, and write JSON the engine verifies.
+- Frame numbers in all learning files are frames of the reference (section 2: constant frame rate at the nominal fps, 0-based, `end_f` exclusive).
+- Nothing of the reference (pixels, sound, music, fonts) is stored in a library record that can be shared. Records hold descriptions, rules and our own re-drawn recipes. Evidence images stay in `evidence/` on the user's disk and are skipped by any export.
+- A watcher cannot hear. Sound reaches agents as words, sound-hit times and strengths, and music ranges from `measure.json`. Which track or which sound file was used cannot be learned; where sound sits and how strong it is can.
+
+## 17. Work folder (`editmetry.prepare/v1`)
+
+`prepare(video: Path, out_dir: Path, lang: str = "auto", chunk_s: float = 8.0, frame_w: int | None = None, speech: bool = True) -> Path` writes:
+
+```
+DIR/prepare.json
+DIR/measure/measure.json   DIR/measure/words.json    same code as `measure` (section 4)
+DIR/strips/s000001.jpg ...                            every frame, in order
+DIR/diffs/s000001.jpg ...                             same tiling: what changed since the previous frame
+DIR/overview/o0001.jpg ...                            every frame again, small
+DIR/observations/                                     empty; watchers write cNN.json here
+DIR/zoom/                                             written on demand by `frames`
+```
+
+```json
+{
+  "schema": "editmetry.prepare/v1",
+  "source": {"path": "...", "sha256": "...", "fps": 30.0, "width": 1080, "height": 1920, "frames": 1800, "duration_s": 60.0, "has_audio": true},
+  "layout": {"cols": 4, "rows": 1, "tile_w": 384, "tile_h": 682, "label_h": 36, "strip_w": 1536, "strip_h": 718, "jpeg_quality": 90,
+             "overview": {"tile_w": 96, "tile_h": 170, "label_h": 14, "cols": 16, "rows": 8}},
+  "strips": [{"id": "s000001", "start_f": 0, "end_f": 4, "image": "strips/s000001.jpg", "diff": "diffs/s000001.jpg"}],
+  "overview": [{"id": "o0001", "start_f": 0, "end_f": 128, "image": "overview/o0001.jpg"}],
+  "chunks": [{"id": "c01", "core_start_f": 0, "core_end_f": 240, "start_f": 0, "end_f": 272,
+              "strips": ["s000001", "s000002"], "words": [0, 31],
+              "attention": [{"kind": "cut", "start_f": 118, "end_f": 119, "source": "measure.shots", "note": ""}]}]
+}
+```
+
+Rules:
+
+- **Coverage.** Every frame `0..frames-1` appears in exactly one strip tile, one difference tile and one overview tile. `verify DIR/prepare.json` proves it by counting ranges.
+- **Strip layout.** Portrait or square source (`height >= width`): 4 columns by 1 row, default `tile_w` 384. Landscape: 2 by 2, default `tile_w` 768. `tile_h` follows the aspect ratio, rounded to an even number. One downscale from the source with Lanczos, nothing else. JPEG quality 90. A strip's long edge is at most 1568 px; if a requested `frame_w` would exceed that, `prepare` lowers the number of columns. It never drops frames and never upscales: `tile_w` is at most the source width. The last strip pads with black tiles.
+- **Frame identity.** Frames are decoded in one pass at constant frame rate `source.fps`, the same numbering `measure` uses; `prepare` fails if its frame count differs from `measure.json`'s `source.frames`.
+- **Label.** A band `label_h` px high above each tile, black with white text `f 000123  4.100 s` (frame number zero-padded to six digits, time with three decimals). Padding tiles carry no label.
+- **Difference tile** i: absolute luma difference between frame i and frame i-1, multiplied by 4 and clipped, gray on black, same label. Frame 0's tile is black. It guides the eye; it decides nothing.
+- **Overview.** Small tiles (portrait 96 px wide, landscape 160), label with the frame number only, as many per sheet as fit in 1568 by 1568, row-major.
+- **Chunks.** Target length `chunk_s` seconds. A boundary moves to the nearest cut from `measure.shots` within 1.5 s, then snaps down to a strip boundary. `core_*` ranges tile the video without gaps. `start_f`/`end_f` extend the core by one second on both sides (rounded outwards to strips, clipped to the video). Ids `c01`, `c02`, ...
+- **attention[]** is copied from `measure.json`: `cut` (`measure.shots`), `motion` (`measure.motion`), `text` (`measure.text`), `sfx` (`measure.audio`). Hints only.
+- **words** is `[first_i, last_i]` of `words.json` entries overlapping the chunk, or `null`.
+- Paths inside `prepare.json` are relative to DIR with forward slashes, except `source.path`.
+
+`frames(work_dir: Path, start_f: int, end_f: int, roi: tuple[float, float, float, float] | None = None, width: int | None = None) -> list[Path]` writes the frames `start_f..end_f-1` at full source resolution (or cropped to the normalized `roi`), labelled as above. Tiles are never downscaled unless `width` asks for it. Images are tiled to stay within 1568 px on the long edge; when a single tile is already larger than that (a whole 1080x1920 frame), the image holds exactly one tile at native size, and the caller should pass `roi` to see native pixels. Several images when one is not enough (`DIR/zoom/f000120-000135_1.jpg`, `_2`, ...). Every frame of the range is present. The command prints the paths, one per line.
+
+## 18. Observations (`editmetry.observations/v1`)
+
+What one watcher writes for one chunk: `DIR/observations/c03.json`.
+
+```json
+{
+  "schema": "editmetry.observations/v1",
+  "source_sha256": "...",
+  "chunk": "c03",
+  "start_f": 464, "end_f": 752,
+  "observer": {"model": "claude-sonnet-5-5", "pass": 1},
+  "events": [
+    {"id": "c03-e01", "kind": "zoom", "start_f": 512, "end_f": 520,
+     "what": "Quick push in on the speaker's face when he says the number.",
+     "from": {"scale": 1.0}, "to": {"scale": 1.12},
+     "motion": "ease_out",
+     "box_norm": null,
+     "tied_to": {"type": "word", "w": 41},
+     "evidence_f": [511, 516, 520],
+     "confidence": 0.8,
+     "unsure": ""}
+  ],
+  "notes": ""
+}
+```
+
+- `kind`: `cut`, `zoom`, `pan`, `shake`, `speed`, `text_in`, `text_out`, `caption_style`, `transition`, `layer` (picture in picture, frame, split), `graphic` (shape, arrow, emoji, progress bar), `color` (grade, flash, vignette), `effect` (anything composite the watcher cannot reduce to the others), `other`.
+- `what` is one or two plain sentences. `from` and `to` are free objects describing the state before and after (scale, position, opacity, text, color, font weight ...); for `cut` both may be `{}`.
+- `motion`: `instant`, `linear`, `ease_in`, `ease_out`, `ease_in_out`, `spring`, `overshoot`, `unknown`.
+- `tied_to`: `{"type": "word", "w": i}` (index in `words.json`), `{"type": "sfx", "t_s": 4.6}`, `{"type": "cut", "f": 118}`, `{"type": "beat", "t_s": 4.6}` or `{"type": "none"}`.
+- `evidence_f`: at least two different frame numbers the watcher actually looked at, each inside the chunk's `start_f..end_f`, and at least one inside `start_f-2..end_f+2` of the event. For a `cut` at frame N: the frames N-1 and N.
+- `confidence` 0..1. `unsure` says in words what could not be decided ("" when nothing).
+- Events lie inside the chunk range. A watcher reports events of its whole range, including the one-second margins; `collate` removes the doubles.
+- `verify` (with `--prepare DIR` or by finding `prepare.json` two folders up) checks the schema, the chunk id and range against `prepare.json`, the event ranges, the evidence rule, unique ids and that `tied_to.w` exists in `words.json`.
+
+## 19. Learned timeline (`editmetry.learned-timeline/v1`)
+
+`collate(work_dir: Path, out: Path | None = None) -> Path` reads every `observations/c*.json`. A chunk without a valid observations file is an error (exit 1, the missing chunk ids on stderr).
+
+```json
+{
+  "schema": "editmetry.learned-timeline/v1",
+  "source": {"sha256": "...", "fps": 30.0, "width": 1080, "height": 1920, "frames": 1800, "duration_s": 60.0},
+  "events": [{"id": "e0001", "chunks": ["c03"], "kind": "zoom", "start_f": 512, "end_f": 520, "...": "all fields of the observation event"}],
+  "crosscheck": {
+    "cut":    {"engine": 7, "watchers": 7, "matched": 7, "engine_only": [], "watchers_only": []},
+    "motion": {"engine": 2, "watchers": 3, "matched": 2, "engine_only": [], "watchers_only": [[512, 520]]},
+    "text":   {"engine": 25, "watchers": 24, "matched": 24, "engine_only": [[900, 931]], "watchers_only": []}
+  }
+}
+```
+
+- **Doubles.** Two events from different chunks with the same `kind` are one event when their frame ranges overlap with intersection over union at least 0.5 (for `cut`: start frames at most 1 apart). The copy from the chunk whose core contains the event's start is kept; `evidence_f` are merged; `chunks` lists both.
+- Events are sorted by `start_f`, then `kind`; ids are renumbered `e0001`...
+- **Cross-check** compares watcher events with `measure.json`: `cut` against `shots` boundaries (match within 2 frames), `motion` against `motion[]` and `text` against `text[]` (watcher kinds `zoom`, `pan`, `shake` count as motion; `text_in` paired with the following `text_out` of the same box counts as a text run; match when ranges overlap by at least half of the shorter one). `engine_only` and `watchers_only` list what was not matched. These are the places the interpreter looks at again; neither side is assumed right.
+- Deterministic: the same observation files give a byte-identical timeline.
+
+## 20. Library
+
+Location: `--library PATH`, else the environment variable `EDITMETRY_LIBRARY`, else `~/editmetry-library`. Record names are ids (section 2) with `-` allowed.
+
+```
+library/
+  editors/<name>/
+    editor.json            editmetry.editor/v1
+    style.md               written by the interpreter, final wording by the session's main model
+    rules.json             editmetry.rules/v1
+    timeline/<sha256 first 12>.json    learned timeline of each reference
+    effects.json           {"schema": "editmetry.editor-effects/v1", "seen": [{"title", "source", "start_f", "end_f", "effect": "<name>" | null}]}  (optional)
+    evidence/              images, local only
+  effects/<name>/
+    effect.json            editmetry.effect/v1
+    recipe/                our own re-drawing (section 21)
+    preview.mp4            rendered from the recipe, never the reference's picture
+    match.json             comparison rounds and what still differs
+    notes.md
+    evidence/              images, local only
+```
+
+`library.store`: `root(path: str | None = None) -> Path`, `editors(root: Path) -> list[dict]`, `effects(root: Path) -> list[dict]` (each dict: `name`, `dir`, plus the record's json), `check_record(record_dir: Path) -> list[str]` (empty list = valid).
+
+**editor.json**
+
+```json
+{
+  "schema": "editmetry.editor/v1",
+  "name": "our-reels-editor",
+  "title": "Our reels editor",
+  "created": "2026-12-04",
+  "sources": [{"sha256": "...", "label": "reel 1", "duration_s": 58.4, "fps": 30.0, "width": 1080, "height": 1920, "frames": 1752, "frames_seen": 1752, "learned": "2026-12-04"}],
+  "models": {"watch": "claude-sonnet-5-5", "interpret": "claude-opus-5-5", "final": "claude-fable-5-2"},
+  "counts": {"observation": 12, "candidate": 9, "rule": 0}
+}
+```
+
+`frames_seen` must equal `frames` for a source to count as learned. `counts` must equal the number of entries of each status in `rules.json`. No path to a reference file appears in a record.
+
+**rules.json**
+
+```json
+{
+  "schema": "editmetry.rules/v1",
+  "editor": "our-reels-editor",
+  "rules": [
+    {"id": "r01", "status": "candidate",
+     "title": "Punch in when a number is spoken",
+     "does": {"element": "punch_in", "params": {"scale": 1.12, "ramp_f": 6}},
+     "when": [{"signal": "number_spoken"}],
+     "not_when": [{"signal": "since_last_same_s", "op": "<", "value": 2.0}],
+     "support": {"videos": 1, "times": 9, "opportunities": 14,
+                 "counter_examples": [{"source": "<sha256>", "f": 1203, "note": "number spoken during a b-roll shot, no zoom"}]},
+     "limits": {"cooldown_f": 45, "max_per_min": 12},
+     "otherwise": "nothing",
+     "evidence": [{"source": "<sha256>", "start_f": 512, "end_f": 520}],
+     "confidence": 0.6,
+     "note": ""}
+  ]
+}
+```
+
+- `status`: `observation` (seen once), `candidate` (seen at least twice, in one video), `rule` (seen in at least two different videos). `verify` enforces: `rule` needs `support.videos >= 2`; `candidate` needs `support.times >= 2`; an entry with `support.times == 1` is an `observation`. Repeats inside one video are not independent evidence.
+- `does.element` is an element id (section 9), or `effect:<name>` for a learned effect, or `caption` / `cut_rhythm` / `sound` / `structure` for rules that set parameters of the whole edit; `params` holds them.
+- `when` and `not_when` are lists of conditions, all of `when` must hold and none of `not_when`. A condition is `{"signal", "op"?, "value"?}`. Machine signals (the engine can compute them on a recording): `number_spoken`, `sentence_start`, `sentence_end`, `question`, `pause_before_s`, `pause_after_s`, `loud_word`, `section_start`, `first_seconds`, `last_seconds`, `since_last_same_s`, `since_last_cut_s`, `shot_length_s`, `word_is` (value: list of words). Judgement signals need a model: `{"signal": "model", "value": "the speaker makes a surprising claim"}`. The rule-based planner applies only rules whose conditions are all machine signals; an agent planner may apply all.
+- `otherwise` is always `"nothing"`: where the condition cannot be seen, the rule is not applied. `limits` caps repetition. `support.opportunities` counts how often the condition held, `times` how often the editor then did it.
+- `evidence` ranges must lie inside the named source's frame count (checked against `timeline/`).
+
+**style.md** has these headings, in this order, each with at least one sentence: `## Summary`, `## Rhythm`, `## Framing and motion`, `## Text and captions`, `## Sound`, `## Structure`, `## Signature moves`, `## Never does`, `## Open questions`. It names no real person or channel. It may be written in any language; the headings stay in English.
+
+## 21. Effects (`editmetry.effect/v1`)
+
+```json
+{
+  "schema": "editmetry.effect/v1",
+  "name": "stacked-word-slam",
+  "title": "Stacked word slam",
+  "summary": "Three words drop in one after another, each overshoots and settles, the last one turns yellow.",
+  "class": "redrawable",
+  "kind": "overlay",
+  "duration_f": 36,
+  "params": {"type": "object", "properties": {"words": {"type": "array"}, "accent": {"type": "string"}}, "required": ["words"]},
+  "defaults": {"words": ["ONE", "TWO", "THREE"], "accent": "#FFE14A"},
+  "learned_from": {"sha256": "...", "start_f": 120, "end_f": 156},
+  "match": {"rounds": 3, "left_over": "shadow is slightly softer than the reference"},
+  "generalization": {"tests": [{"name": "other_text", "passed": true}, {"name": "other_duration", "passed": true}, {"name": "other_color", "passed": true},
+                               {"name": "other_aspect", "passed": true}, {"name": "other_background", "passed": true}, {"name": "unseen_recording", "passed": true}],
+                     "verdict": "general"},
+  "status": "accepted"
+}
+```
+
+- `class`: `redrawable` (text and caption motion, shapes, shadow, blur, wipes and slides, zoom, shake, speed and color changes, picture in picture, layered 2.5D depth), `partial` (simple 3D with ready-made models, text loosely following an object), `not_reproducible` (cutting a person out of the background, face or body tracking, custom 3D models, smoke and fluids, relighting, generative additions). A `not_reproducible` record has a description and notes, no recipe, and `status` `described`.
+- `kind`: `overlay` (a transparent layer drawn above the picture), `transform` (keyframed change of the picture itself: scale, position, rotation, blur, brightness, saturation, speed), `composite` (both).
+- `status`: `draft`, `accepted` (a person looked at reference and re-drawing side by side and accepted), `described`. `verdict`: `general` only when all six generalization tests passed; otherwise `this_clip_only`, and such an effect is not offered for other recordings.
+- **Recipe, overlay part**: a HyperFrames project in `recipe/` following section 13 (no animation library, pure function of time, `hf-seek`, `data-duration`, `data-no-timeline`); parameters arrive as `window.EDITMETRY_PARAMS`, written by the runner into `recipe/params.js` before rendering; the page must render at any output size given in `params.size`. **Transform part**: `recipe/transform.json`, keyframes over the effect's own duration (0..1) for the properties named above, each with an easing name from section 18's `motion` list. The runner, the comparison images (reference, re-drawing and difference side by side, aligned in time) and the numeric match are specified in a later revision of this section, before the effect lane starts.
+
+## 22. Models (for the skill; the engine does not care)
+
+- **Watching** a chunk (seeing and recording): Sonnet, if it catches as much as Opus on the probe video (a synthetic video with known 1, 2, 4 and 8 pixel moves, soft shadows and small text changes); otherwise Opus.
+- **Interpreting** (whole-video structure, collated timeline to rules, effect analysis, writing and comparing recipes, planning an edit, reviewing the output): Opus.
+- **Final wording** of `style.md`, `rules.json` and an effect's description: the session's main model (the strongest one the user has).

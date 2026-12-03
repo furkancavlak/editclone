@@ -30,3 +30,4 @@ tmp/
 *.ogg
 # small generated test media is rebuilt by tests/fixtures/make_fixture.py
 tests/fixtures/_gen/
+.pytest-son.txt

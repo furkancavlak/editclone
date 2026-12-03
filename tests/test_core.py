@@ -16,7 +16,10 @@ def test_version_flag(capsys):
 def test_every_command_has_a_parser_and_a_target():
     parser = cli.build_parser()
     sub = next(a for a in parser._actions if a.dest == "command")
-    assert set(sub.choices) == set(cli.COMMANDS) == {"doctor", "measure", "card", "plan", "validate", "render", "check", "view", "run"}
+    assert set(sub.choices) == set(cli.COMMANDS) == {
+        "doctor", "measure", "card", "plan", "validate", "render", "check", "view", "run",
+        "prepare", "frames", "collate", "verify", "library",
+    }
 
 
 def test_command_not_built_yet_exits_2(monkeypatch, capsys):
