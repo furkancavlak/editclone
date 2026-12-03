@@ -49,6 +49,12 @@ def run(cmd: Sequence[str | os.PathLike], *, timeout: float | None = None, check
     return out
 
 
+def popen(cmd: Sequence[str | os.PathLike], *, stdin: int | None = None, stdout: int | None = None, stderr: int | None = None,
+          cwd: str | os.PathLike | None = None, env: dict[str, str] | None = None) -> subprocess.Popen[bytes]:
+    """Start a program for streaming (raw frames into ffmpeg's stdin, long renders with progress). Byte pipes; the caller waits and closes."""
+    return subprocess.Popen([os.fspath(c) for c in cmd], stdin=stdin, stdout=stdout, stderr=stderr, cwd=cwd, env=env)
+
+
 def ffmpeg(args: Sequence[str | os.PathLike], *, timeout: float | None = 1800, check: bool = True) -> subprocess.CompletedProcess[str]:
     """ffmpeg with -hide_banner -nostdin -y prepended. stderr holds ffmpeg's log (filters such as loudnorm print there)."""
     return run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", *args], timeout=timeout, check=check)
