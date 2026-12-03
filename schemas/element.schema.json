@@ -50,6 +50,7 @@
   },
   "track": {
    "enum": [
+    "spine",
     "video.transform",
     "video.overlay",
     "text.caption",

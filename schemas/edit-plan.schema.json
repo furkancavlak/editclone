@@ -163,7 +163,8 @@
       "required": [
        "type"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "description": "type names the element; every other key is a parameter of that element and is checked against elements/<type>.json by validate"
      },
      "style_rule": {
       "type": [

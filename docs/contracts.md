@@ -209,3 +209,28 @@ view.build.build_report(out_dir: Path) -> Path                                 #
 ## 11. Local servers
 
 Any local HTTP server that feeds frames or assets to a renderer page listens with a queue of at least 128 and retries on the page side wait before retrying. (A default queue of 5 overflows when several renderer pages load at once.)
+
+## 12. Clarifications
+
+- `events[].action` is `{type, ...parameters}`: the schema leaves the object open; `validate` checks the parameters against `elements/<type>.json` `params`.
+- Element `track` is one of the six event tracks or `spine` (for `hard_cut` and `jump_cut`).
+- `style-card.structure.sections[]` items are free-form objects in v1 (`{label, start_s, end_s, note}` recommended). `hook_window_s` uses the measured-value form.
+- `audio.lufs_i`, `true_peak_db` and `music_ratio` are plain numbers.
+- Schemas are checked through `editmetry.schema.errors(obj, name)`; every writer validates its own output before saving and every reader validates what it loads.
+
+## 13. Decisions from experiments
+
+**Graphics layer (HyperFrames 0.10.10).**
+- The intermediate format is an RGBA PNG sequence. WebM with alpha is not used in the default path.
+- The overlay page uses no animation library. It listens for HyperFrames' `hf-seek` event and draws the frame for `event.detail.time` with a pure function of time; the root element carries `data-duration` and `data-no-timeline`. No timers, no `requestAnimationFrame` clock.
+- Render: `node node_modules/hyperframes/bin/hyperframes.mjs render <project> --format png-sequence --output <dir> --fps 30 --quality looks --workers auto [--start S --end E]`. Partial renders are frame-exact, so only the time ranges that carry graphics are rendered and each range is cached by content key.
+- Composite: `-framerate 30 -start_number 1 -i <dir>/frame_%06d.png` with `overlay=format=rgb` (and `-itsoffset` for a range that starts later).
+- Cost seen: 300 frames at 1080x1920 took about 17 s. Captions are on screen most of the time, so the overlay is the slowest stage; cache per caption group and render ranges, not the whole film.
+- Fonts: system fonts only until a bundled open-licensed font is chosen. The page must name a fallback chain and Turkish letters (ç ğ ı İ ö ş ü) must render.
+
+**Word timing (faster-whisper).**
+- Model `large-v3-turbo`, language given or detected, `word_timestamps=True`, `vad_filter=True`, temperature 0, beam size 5, `condition_on_previous_text=False`, `local_files_only=True`. Repeat runs are identical.
+- Cuts are placed 2 output frames before a word's start and never inside a word.
+- GPU is used when CTranslate2 can load CUDA; otherwise CPU `int8` (about 15 s per minute of audio on the test machine). `doctor` reports which one is active. The library never downloads a model by itself.
+
+**Fixture.** `tests/fixtures/make_fixture.py` builds five variants with exact truth files (`editmetry.fixture-truth/v1`). Its captions sit on flat dark bands, which is easier than real footage; text detection is also judged on real videos.
