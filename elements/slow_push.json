@@ -1,0 +1,28 @@
+{
+ "schema": "editmetry.element/v1",
+ "id": "slow_push",
+ "version": "1.0.0",
+ "summary": "Linear scale increase across a phrase.",
+ "track": "video.transform",
+ "trigger": "Use on a phrase lasting at least 30 frames when gradual motion is wanted.",
+ "params": {
+  "type": "object",
+  "properties": {
+   "scale": {"type": "number", "minimum": 1.02, "maximum": 1.2, "default": 1.06},
+   "anchor_norm": {
+    "type": "array",
+    "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}],
+    "items": false,
+    "default": [0.5, 0.42]
+   }
+  },
+  "additionalProperties": false
+ },
+ "timing": {"min_f": 30, "max_f": 1800},
+ "cooldown_f": 60,
+ "max_per_minute": 6,
+ "renderer": "base",
+ "fallback": "skip",
+ "license": "project-original",
+ "verify": "zooms_per_10s"
+}

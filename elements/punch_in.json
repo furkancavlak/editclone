@@ -1,0 +1,29 @@
+{
+ "schema": "editmetry.element/v1",
+ "id": "punch_in",
+ "version": "1.0.0",
+ "summary": "Fast scale accent that holds until its end anchor.",
+ "track": "video.transform",
+ "trigger": "Start on a word at an emphasis or speech restart, then reset at the cut.",
+ "params": {
+  "type": "object",
+  "properties": {
+   "scale": {"type": "number", "minimum": 1.02, "maximum": 1.5, "default": 1.12},
+   "ramp_f": {"type": "integer", "minimum": 3, "maximum": 15, "default": 6},
+   "anchor_norm": {
+    "type": "array",
+    "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}],
+    "items": false,
+    "default": [0.5, 0.42]
+   }
+  },
+  "additionalProperties": false
+ },
+ "timing": {"min_f": 3, "max_f": 15},
+ "cooldown_f": 45,
+ "max_per_minute": 12,
+ "renderer": "base",
+ "fallback": "skip",
+ "license": "project-original",
+ "verify": "zooms_per_10s"
+}

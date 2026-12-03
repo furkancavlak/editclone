@@ -1,0 +1,24 @@
+{
+ "schema": "editmetry.element/v1",
+ "id": "caption_chunks",
+ "version": "1.0.0",
+ "summary": "Readable caption groups generated from kept words.",
+ "track": "text.caption",
+ "trigger": "Cover kept speech when the style card calls for captions.",
+ "params": {
+  "type": "object",
+  "properties": {
+   "max_words": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3},
+   "y_norm": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.72},
+   "case": {"enum": ["upper", "mixed"], "default": "upper"}
+  },
+  "additionalProperties": false
+ },
+ "timing": {"min_f": 8, "max_f": 1800},
+ "cooldown_f": 0,
+ "max_per_minute": 60,
+ "renderer": "overlay",
+ "fallback": "skip",
+ "license": "project-original",
+ "verify": "caption_words_per_group"
+}

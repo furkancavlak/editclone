@@ -1,0 +1,24 @@
+{
+ "schema": "editmetry.timeline/v1",
+ "raw": {
+  "path": "C:/media/raw.mp4",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "fps": 30.0,
+  "width": 1920,
+  "height": 1080,
+  "frames": 300,
+  "has_audio": true
+ },
+ "output": {"width": 1080, "height": 1920, "fps": 30, "frames": 60},
+ "crop": {"mode": "center", "x_norm": 0.5},
+ "segments": [
+  {"id": "s1", "raw_start_s": 1.0, "raw_end_s": 2.0, "out_start_f": 0, "out_end_f": 30},
+  {"id": "s2", "raw_start_s": 4.0, "raw_end_s": 5.0, "out_start_f": 30, "out_end_f": 60}
+ ],
+ "events": [
+  {"id": "e1", "track": "video.transform", "type": "punch_in", "out_start_f": 0, "out_end_f": 30, "params": {"scale": 1.12}, "suggestion": false}
+ ],
+ "captions": [
+  {"out_start_f": 2, "out_end_f": 15, "style": {"case": "upper", "y_norm": 0.72, "active_word": true, "active_color": "#FFE14A"}, "words": [{"w": 0, "text": "hello", "out_start_f": 2, "out_end_f": 12}]}
+ ]
+}
