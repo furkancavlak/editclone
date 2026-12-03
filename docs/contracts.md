@@ -234,3 +234,39 @@ Any local HTTP server that feeds frames or assets to a renderer page listens wit
 - GPU is used when CTranslate2 can load CUDA; otherwise CPU `int8` (about 15 s per minute of audio on the test machine). `doctor` reports which one is active. The library never downloads a model by itself.
 
 **Fixture.** `tests/fixtures/make_fixture.py` builds five variants with exact truth files (`editmetry.fixture-truth/v1`). Its captions sit on flat dark bands, which is easier than real footage; text detection is also judged on real videos.
+
+## 14. Timeline (`editmetry.timeline/v1`)
+
+What `plan.compile.compile` returns and every renderer consumes. Everything is already in frames; renderers do no planning.
+
+```json
+{
+  "schema": "editmetry.timeline/v1",
+  "raw": {"path": "...", "sha256": "...", "fps": 30.0, "width": 1920, "height": 1080, "frames": 5400, "has_audio": true},
+  "output": {"width": 1080, "height": 1920, "fps": 30, "frames": 1080},
+  "crop": {"mode": "center", "x_norm": 0.5},
+  "segments": [{"id": "s1", "raw_start_s": 12.4, "raw_end_s": 15.933, "out_start_f": 0, "out_end_f": 106}],
+  "events": [{"id": "e1", "track": "video.transform", "type": "punch_in", "out_start_f": 30, "out_end_f": 106, "params": {"scale": 1.12, "ramp_f": 6, "anchor_norm": [0.5, 0.42]}, "suggestion": false}],
+  "captions": [{"out_start_f": 0, "out_end_f": 24, "style": {"case": "upper", "y_norm": 0.72, "active_word": true, "active_color": "#FFE14A"},
+                "words": [{"w": 41, "text": "editöre", "out_start_f": 0, "out_end_f": 11}]}]
+}
+```
+
+- Segments tile the output: the first `out_start_f` is 0, each starts where the previous ends, the last ends at `output.frames`. `raw_end_s − raw_start_s` equals the segment's output length divided by 30, to within half a frame.
+- `crop` turns the raw picture into 9:16: `center` crops around `x_norm` of the raw width (0.5 by default); a raw video that is already 9:16 is only scaled.
+- `events` hold everything except captions, with element parameters already filled with defaults. Events never cross the end of the output.
+- `captions` are the expansion of `caption_chunks` (and `caption_active_word`) events: one entry per group on screen, with each word's own frame range (for the active-word highlight). Groups never overlap and never straddle a cut.
+- Audio: every segment boundary gets a 30 ms fade out and in (15 ms each side). The final mix is normalized to −14 LUFS with true peak ≤ −1 dBTP.
+
+## 15. Parameters of the first elements
+
+| Element | Track | Parameters (defaults) | Timing rules |
+|---|---|---|---|
+| `hard_cut` | spine | none | a boundary between two segments that are not adjacent in the raw footage |
+| `jump_cut` | spine | none | a boundary that removes a pause or a repeated take inside one stretch of speech |
+| `punch_in` | video.transform | `scale` 1.02..1.5 (style card's `motion.zoom_scale`, else 1.12), `ramp_f` 3..15 (6), `anchor_norm` [x, y] ([0.5, 0.42]) | starts on a word; scale ramps up in `ramp_f` frames, holds, and resets at `until` (normally the next cut); cooldown 45 frames; at most 12 per minute |
+| `slow_push` | video.transform | `scale` 1.02..1.2 (1.06), `anchor_norm` ([0.5, 0.42]) | linear from `at` to `until`; at least 30 frames; cooldown 60 frames; at most 6 per minute |
+| `caption_chunks` | text.caption | `max_words` 1..5 (style card's `captions.words_per_group` rounded, else 3), `y_norm` 0..1 (0.72), `case` `upper` or `mixed` (`upper`) | covers a range of words; groups break at pauses longer than 0.3 s and at cuts; a group stays on screen at least 8 frames |
+| `caption_active_word` | text.caption | `color` hex (`#FFE14A`) | modifies the caption groups inside its range: the word being spoken takes this color |
+
+Two `video.transform` events never overlap. Safe area for captions and graphics: x 0.06..0.94, y 0.10..0.80 of the output frame.
