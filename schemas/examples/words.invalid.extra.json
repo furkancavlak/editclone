@@ -1,0 +1,23 @@
+{
+ "schema": "editmetry.words/v1",
+ "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "language": "en",
+ "model": "fixture-small",
+ "words": [
+  {
+   "i": 0,
+   "text": "one",
+   "start_s": 0.5,
+   "end_s": 1.1,
+   "prob": 0.99
+  },
+  {
+   "i": 1,
+   "text": "two.",
+   "start_s": 1.2,
+   "end_s": 2.31,
+   "prob": 0.97
+  }
+ ],
+ "duration_s": 2.31
+}

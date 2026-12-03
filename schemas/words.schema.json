@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.words/v1",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "editmetry.words/v1"
+  },
+  "source_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "language": {
+   "type": "string",
+   "minLength": 1
+  },
+  "model": {
+   "type": "string",
+   "minLength": 1
+  },
+  "words": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "i": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1
+     },
+     "start_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "end_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "prob": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "i",
+     "text",
+     "start_s",
+     "end_s",
+     "prob"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "source_sha256",
+  "language",
+  "model",
+  "words"
+ ],
+ "additionalProperties": false
+}

@@ -1,0 +1,147 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.element/v1",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "editmetry.element/v1"
+  },
+  "id": {
+   "enum": [
+    "hard_cut",
+    "jump_cut",
+    "caption_chunks",
+    "punch_in",
+    "hook_marker",
+    "music_duck",
+    "sfx_hit",
+    "slow_push",
+    "caption_active_word",
+    "title_card",
+    "j_cut",
+    "l_cut",
+    "progress_bar",
+    "counter",
+    "word_pop",
+    "pointer_marks",
+    "pip_split",
+    "face_crop",
+    "broll_user",
+    "lower_third",
+    "payoff_loop",
+    "color_match",
+    "magnifier",
+    "device_frame",
+    "speed_ramp_freeze",
+    "flash_transition",
+    "speech_clean",
+    "text_behind",
+    "parallax_25d",
+    "chart_anim"
+   ]
+  },
+  "version": {
+   "type": "string",
+   "minLength": 1
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 1
+  },
+  "track": {
+   "enum": [
+    "video.transform",
+    "video.overlay",
+    "text.caption",
+    "text.graphic",
+    "audio.music",
+    "audio.sfx"
+   ]
+  },
+  "trigger": {
+   "type": "string",
+   "minLength": 1
+  },
+  "params": {
+   "type": "object"
+  },
+  "timing": {
+   "type": "object",
+   "properties": {
+    "min_f": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_f": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "min_f",
+    "max_f"
+   ],
+   "additionalProperties": false
+  },
+  "cooldown_f": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "max_per_minute": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "renderer": {
+   "enum": [
+    "base",
+    "overlay",
+    "audio"
+   ]
+  },
+  "fallback": {
+   "type": "string",
+   "minLength": 1
+  },
+  "license": {
+   "type": "string",
+   "minLength": 1
+  },
+  "verify": {
+   "enum": [
+    "cuts_per_10s",
+    "shot_len_median",
+    "zooms_per_10s",
+    "zoom_scale_median",
+    "caption_words_per_group",
+    "caption_coverage",
+    "sfx_per_10s",
+    "speech_gap_p90",
+    "file_integrity",
+    "black_or_frozen",
+    "plan_coverage",
+    "audio_levels",
+    "caption_timing",
+    "safe_area",
+    "face_overlap",
+    "av_sync"
+   ]
+  }
+ },
+ "required": [
+  "schema",
+  "id",
+  "version",
+  "summary",
+  "track",
+  "trigger",
+  "params",
+  "timing",
+  "cooldown_f",
+  "max_per_minute",
+  "renderer",
+  "fallback",
+  "license",
+  "verify"
+ ],
+ "additionalProperties": false
+}

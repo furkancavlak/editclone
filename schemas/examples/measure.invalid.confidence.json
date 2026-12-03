@@ -1,0 +1,97 @@
+{
+ "schema": "editmetry.measure/v1",
+ "source": {
+  "path": "C:/media/raw clip.mp4",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "duration_s": 20.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "frames": 600,
+  "has_audio": true
+ },
+ "shots": [
+  {
+   "i": 0,
+   "start_f": 0,
+   "end_f": 300,
+   "conf": 1.1
+  },
+  {
+   "i": 1,
+   "start_f": 300,
+   "end_f": 600,
+   "conf": 0.96
+  }
+ ],
+ "motion": [
+  {
+   "shot": 1,
+   "kind": "punch_in",
+   "scale_from": 1.0,
+   "scale_to": 1.12,
+   "start_f": 330,
+   "end_f": 342,
+   "conf": 0.91
+  }
+ ],
+ "text": [
+  {
+   "start_f": 15,
+   "end_f": 60,
+   "box_norm": [
+    0.1,
+    0.72,
+    0.8,
+    0.08
+   ],
+   "kind": "caption",
+   "conf": 0.94,
+   "text": "FIRST LINE"
+  }
+ ],
+ "speech": {
+  "language": "en",
+  "wps": 2.4,
+  "silences": [
+   {
+    "start_s": 2.31,
+    "end_s": 2.6
+   }
+  ],
+  "spoken_s": 16.2
+ },
+ "words_file": "words.json",
+ "audio": {
+  "lufs_i": -14.2,
+  "true_peak_db": -1.3,
+  "onsets_s": [
+   4.6
+  ],
+  "sfx_candidates": [
+   {
+    "t_s": 4.6,
+    "strength": 0.88
+   }
+  ],
+  "music_ratio": 0.65
+ },
+ "caption_groups": [
+  {
+   "start_f": 15,
+   "end_f": 60,
+   "n_words": 3,
+   "conf": 0.93
+  }
+ ],
+ "method": {
+  "shots": "scenedetect 0.7.3 adaptive",
+  "audio": "ffmpeg ebur128"
+ },
+ "warnings": [
+  {
+   "code": "short_video",
+   "message": "Source is only 20 seconds."
+  }
+ ]
+}

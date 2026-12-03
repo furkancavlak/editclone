@@ -1,0 +1,82 @@
+{
+ "schema": "editmetry.fixture-truth/v1",
+ "variant": "base",
+ "generator_key": "0123456789abcdef",
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "frames": 600,
+ "duration_s": 20.0,
+ "shots": [
+  {
+   "i": 0,
+   "start_f": 0,
+   "end_f": 75
+  },
+  {
+   "i": 1,
+   "start_f": 75,
+   "end_f": 600
+  }
+ ],
+ "motion": [
+  {
+   "shot": 1,
+   "kind": "punch_in",
+   "scale_from": 1.0,
+   "scale_to": 1.12,
+   "start_f": 75,
+   "end_f": 87
+  }
+ ],
+ "text": [
+  {
+   "start_f": 15,
+   "end_f": 60,
+   "box_norm": [
+    0.1,
+    0.08,
+    0.8,
+    0.08
+   ],
+   "kind": "title",
+   "text": "FIXTURE TITLE"
+  }
+ ],
+ "speech": {
+  "voice": "fixture-voice",
+  "segments": [
+   {
+    "i": 0,
+    "text": "one two",
+    "start_s": 0.5,
+    "end_s": 2.31,
+    "words": [
+     "one",
+     "two"
+    ]
+   }
+  ]
+ },
+ "caption_groups": [
+  {
+   "segment": 0,
+   "start_f": 15,
+   "end_f": 42,
+   "words": [
+    "one",
+    "two"
+   ]
+  }
+ ],
+ "sfx_s": [
+  4.6,
+  9.5,
+  14.0
+ ],
+ "expect": {
+  "dropped_metrics": [
+   "zooms_per_10s"
+  ]
+ }
+}

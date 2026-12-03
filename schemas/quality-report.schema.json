@@ -1,0 +1,340 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.quality-report/v1",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "editmetry.quality-report/v1"
+  },
+  "gates": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "enum": [
+       "file_integrity",
+       "black_or_frozen",
+       "plan_coverage",
+       "audio_levels",
+       "caption_timing",
+       "safe_area",
+       "face_overlap",
+       "av_sync"
+      ]
+     },
+     "status": {
+      "enum": [
+       "pass",
+       "fail",
+       "skip"
+      ]
+     },
+     "evidence": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "status",
+     "evidence"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 8
+  },
+  "metrics": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "enum": [
+       "cuts_per_10s",
+       "shot_len_median",
+       "zooms_per_10s",
+       "zoom_scale_median",
+       "caption_words_per_group",
+       "caption_coverage",
+       "sfx_per_10s",
+       "speech_gap_p90"
+      ]
+     },
+     "ref": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "out": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "tolerance": {
+      "type": "number",
+      "minimum": 0
+     },
+     "in_range": {
+      "type": "boolean"
+     },
+     "unit": {
+      "type": "string",
+      "minLength": 1
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "id",
+     "ref",
+     "out",
+     "tolerance",
+     "in_range",
+     "unit",
+     "confidence"
+    ],
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "properties": {
+       "id": {"const": "cuts_per_10s"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.3},
+       "unit": {"const": "1/10 s"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "shot_len_median"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.2},
+       "unit": {"const": "s"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "zooms_per_10s"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.3},
+       "unit": {"const": "1/10 s"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "zoom_scale_median"},
+       "ref": {"type": ["number", "null"], "exclusiveMinimum": 0},
+       "out": {"type": ["number", "null"], "exclusiveMinimum": 0},
+       "tolerance": {"minimum": 0.02},
+       "unit": {"const": "×"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "caption_words_per_group"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.4},
+       "unit": {"const": "words"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "caption_coverage"},
+       "ref": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+       "out": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+       "tolerance": {"minimum": 0.05},
+       "unit": {"const": "0..1"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "sfx_per_10s"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.3},
+       "unit": {"const": "1/10 s"}
+      }
+     },
+     {
+      "properties": {
+       "id": {"const": "speech_gap_p90"},
+       "ref": {"type": ["number", "null"], "minimum": 0},
+       "out": {"type": ["number", "null"], "minimum": 0},
+       "tolerance": {"minimum": 0.05},
+       "unit": {"const": "s"}
+      }
+     }
+    ]
+   },
+   "maxItems": 8
+  },
+  "in_range_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "metric_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "controls": {
+   "type": "object",
+   "properties": {
+    "self": {
+     "type": "object",
+     "properties": {
+      "ran": {
+       "type": "boolean"
+      },
+      "passed": {
+       "type": "boolean"
+      },
+      "detail": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ran",
+      "passed",
+      "detail"
+     ],
+     "additionalProperties": false
+    },
+    "reencode": {
+     "type": "object",
+     "properties": {
+      "ran": {
+       "type": "boolean"
+      },
+      "passed": {
+       "type": "boolean"
+      },
+      "detail": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ran",
+      "passed",
+      "detail"
+     ],
+     "additionalProperties": false
+    },
+    "degraded": {
+     "type": "object",
+     "properties": {
+      "ran": {
+       "type": "boolean"
+      },
+      "passed": {
+       "type": "boolean"
+      },
+      "detail": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ran",
+      "passed",
+      "detail"
+     ],
+     "additionalProperties": false
+    },
+    "ablation": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "ran": {
+        "type": "boolean"
+       },
+       "passed": {
+        "type": "boolean"
+       },
+       "detail": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "ran",
+       "passed",
+       "detail"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "self",
+    "reencode",
+    "degraded",
+    "ablation"
+   ],
+   "additionalProperties": false
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "t_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "issue": {
+      "type": "string",
+      "minLength": 1
+     },
+     "evidence_frame": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "fix": {
+      "type": "string",
+      "minLength": 1
+     },
+     "suggestion": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "t_s",
+     "issue",
+     "evidence_frame",
+     "confidence",
+     "fix",
+     "suggestion"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "fix_rounds": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 2
+  }
+ },
+ "required": [
+  "schema",
+  "gates",
+  "metrics",
+  "in_range_count",
+  "metric_count",
+  "controls",
+  "notes",
+  "fix_rounds"
+ ],
+ "additionalProperties": false
+}

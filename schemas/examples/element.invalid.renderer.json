@@ -1,0 +1,31 @@
+{
+ "schema": "editmetry.element/v1",
+ "id": "punch_in",
+ "version": "1.0.0",
+ "summary": "Fast scale accent on one phrase.",
+ "track": "video.transform",
+ "trigger": "Use on a strongly emphasized phrase.",
+ "params": {
+  "type": "object",
+  "properties": {
+   "scale": {
+    "type": "number",
+    "minimum": 1.0
+   }
+  },
+  "required": [
+   "scale"
+  ],
+  "additionalProperties": false
+ },
+ "timing": {
+  "min_f": 3,
+  "max_f": 15
+ },
+ "cooldown_f": 45,
+ "max_per_minute": 12,
+ "renderer": "browser",
+ "fallback": "skip",
+ "license": "project-original",
+ "verify": "zooms_per_10s"
+}

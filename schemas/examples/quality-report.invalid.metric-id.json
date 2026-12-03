@@ -1,0 +1,156 @@
+{
+ "schema": "editmetry.quality-report/v1",
+ "gates": [
+  {
+   "id": "file_integrity",
+   "status": "pass",
+   "evidence": "file_integrity checked"
+  },
+  {
+   "id": "black_or_frozen",
+   "status": "pass",
+   "evidence": "black_or_frozen checked"
+  },
+  {
+   "id": "plan_coverage",
+   "status": "pass",
+   "evidence": "plan_coverage checked"
+  },
+  {
+   "id": "audio_levels",
+   "status": "pass",
+   "evidence": "audio_levels checked"
+  },
+  {
+   "id": "caption_timing",
+   "status": "pass",
+   "evidence": "caption_timing checked"
+  },
+  {
+   "id": "safe_area",
+   "status": "pass",
+   "evidence": "safe_area checked"
+  },
+  {
+   "id": "face_overlap",
+   "status": "pass",
+   "evidence": "face_overlap checked"
+  },
+  {
+   "id": "av_sync",
+   "status": "pass",
+   "evidence": "av_sync checked"
+  }
+ ],
+ "metrics": [
+  {
+   "id": "overall",
+   "ref": 0.5,
+   "out": 0.52,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "1/10 s",
+   "confidence": 0.9
+  },
+  {
+   "id": "shot_len_median",
+   "ref": 1.5,
+   "out": 1.52,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "s",
+   "confidence": 0.9
+  },
+  {
+   "id": "zooms_per_10s",
+   "ref": 2.5,
+   "out": 2.52,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "1/10 s",
+   "confidence": 0.9
+  },
+  {
+   "id": "zoom_scale_median",
+   "ref": null,
+   "out": null,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "×",
+   "confidence": 0.9
+  },
+  {
+   "id": "caption_words_per_group",
+   "ref": 4.5,
+   "out": 4.52,
+   "tolerance": 0.4,
+   "in_range": true,
+   "unit": "words",
+   "confidence": 0.9
+  },
+  {
+   "id": "caption_coverage",
+   "ref": 0.85,
+   "out": 0.87,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "0..1",
+   "confidence": 0.9
+  },
+  {
+   "id": "sfx_per_10s",
+   "ref": 6.5,
+   "out": 6.52,
+   "tolerance": 0.3,
+   "in_range": true,
+   "unit": "1/10 s",
+   "confidence": 0.9
+  },
+  {
+   "id": "speech_gap_p90",
+   "ref": 7.5,
+   "out": 7.52,
+   "tolerance": 0.3,
+   "in_range": false,
+   "unit": "s",
+   "confidence": 0.9
+  }
+ ],
+ "in_range_count": 7,
+ "metric_count": 8,
+ "controls": {
+  "self": {
+   "ran": true,
+   "passed": true,
+   "detail": "8 of 8"
+  },
+  "reencode": {
+   "ran": true,
+   "passed": true,
+   "detail": "8 of 8"
+  },
+  "degraded": {
+   "ran": true,
+   "passed": true,
+   "detail": "expected metrics dropped"
+  },
+  "ablation": [
+   {
+    "ran": true,
+    "passed": true,
+    "detail": "zoom only"
+   }
+  ]
+ },
+ "notes": [
+  {
+   "t_s": 12.4,
+   "issue": "Caption approaches the safe-area edge.",
+   "evidence_frame": 372,
+   "confidence": 0.82,
+   "fix": "Move the caption upward.",
+   "suggestion": true
+  }
+ ],
+ "fix_rounds": 1
+}
