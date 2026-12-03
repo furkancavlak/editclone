@@ -32,7 +32,7 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 # basetemp inside the checkout: sandboxed agents cannot write to the system temp folder
-addopts = "-q -p no:anyio -p no:cacheprovider --basetemp=out/pytest-tmp"
+addopts = "-q -p no:anyio -p no:cacheprovider --basetemp=.pytest-tmp"
 markers = [
   "slow: needs ffmpeg renders or a speech model; deselect with -m 'not slow'",
 ]
