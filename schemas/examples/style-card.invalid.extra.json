@@ -1,0 +1,160 @@
+{
+ "schema": "editmetry.style-card/v1",
+ "name": "fast-challenge-v1",
+ "source": {
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "duration_s": 20.0
+ },
+ "created": "2026-12-03T09:00:00Z",
+ "pacing": {
+  "cuts_per_10s": {
+   "value": 3.5,
+   "n": 7,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "shot_len_s": {
+   "value": 2.2,
+   "n": 8,
+   "confidence": 0.9,
+   "method": "median",
+   "p10": 0.8,
+   "p90": 4.1
+  },
+  "speech_gap_p90_s": {
+   "value": 0.42,
+   "n": 6,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "wps": {
+   "value": 2.4,
+   "n": 48,
+   "confidence": 0.9,
+   "method": "median"
+  }
+ },
+ "motion": {
+  "zooms_per_10s": {
+   "value": 1.5,
+   "n": 3,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "zoom_scale": {
+   "value": 1.12,
+   "n": 3,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "punch_in_frames": {
+   "value": 12,
+   "n": 2,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "slow_push_share": {
+   "value": 0.33,
+   "n": 3,
+   "confidence": 0.9,
+   "method": "median"
+  }
+ },
+ "captions": {
+  "present": {
+   "value": true,
+   "n": 1,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "words_per_group": {
+   "value": 3,
+   "n": 12,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "coverage": {
+   "value": 0.86,
+   "n": 12,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "box_norm": {
+   "value": [
+    0.1,
+    0.72,
+    0.8,
+    0.08
+   ],
+   "n": 12,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "active_word": {
+   "value": null,
+   "n": 0,
+   "confidence": 0.0,
+   "method": "median"
+  },
+  "case": {
+   "value": "upper",
+   "n": 12,
+   "confidence": 0.9,
+   "method": "median"
+  }
+ },
+ "sound": {
+  "sfx_per_10s": {
+   "value": 1.5,
+   "n": 3,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "sfx_on_cut_share": {
+   "value": 0.57,
+   "n": 7,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "music_ratio": {
+   "value": 0.65,
+   "n": 1,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "lufs_i": {
+   "value": -14.2,
+   "n": 1,
+   "confidence": 0.9,
+   "method": "median"
+  }
+ },
+ "structure": {
+  "hook_window_s": {
+   "value": 2.0,
+   "n": 1,
+   "confidence": 0.9,
+   "method": "median"
+  },
+  "sections": [
+   "hook",
+   "body",
+   "payoff"
+  ]
+ },
+ "transfer": {
+  "tempo_factor_min": 0.7,
+  "tempo_factor_max": 1.4,
+  "notes": [
+   "Keep captions inside the safe area."
+  ]
+ },
+ "examples": [
+  {
+   "t_s": 4.6,
+   "kind": "sfx_hit",
+   "note": "Single cut accent."
+  }
+ ],
+ "reference_path": "clip.mp4"
+}

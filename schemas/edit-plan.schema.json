@@ -1,0 +1,264 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.edit-plan/v1",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "editmetry.edit-plan/v1"
+  },
+  "source": {
+   "type": "object",
+   "properties": {
+    "raw_path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "raw_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "words_file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "style_card": {
+     "type": "string",
+     "minLength": 1
+    },
+    "planner": {
+     "enum": [
+      "auto",
+      "model"
+     ]
+    }
+   },
+   "required": [
+    "raw_path",
+    "raw_sha256",
+    "words_file",
+    "style_card",
+    "planner"
+   ],
+   "additionalProperties": false
+  },
+  "output": {
+   "type": "object",
+   "properties": {
+    "width": {
+     "const": 1080
+    },
+    "height": {
+     "const": 1920
+    },
+    "fps": {
+     "const": 30
+    },
+    "target_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    }
+   },
+   "required": [
+    "width",
+    "height",
+    "fps"
+   ],
+   "additionalProperties": false
+  },
+  "segments": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+     },
+     "from": {
+      "$ref": "#/$defs/anchor"
+     },
+     "to": {
+      "$ref": "#/$defs/anchor"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 1
+     },
+     "suggestion": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "from",
+     "to",
+     "reason",
+     "suggestion"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+     },
+     "track": {
+      "enum": [
+       "video.transform",
+       "video.overlay",
+       "text.caption",
+       "text.graphic",
+       "audio.music",
+       "audio.sfx"
+      ]
+     },
+     "at": {
+      "$ref": "#/$defs/anchor"
+     },
+     "until": {
+      "$ref": "#/$defs/anchor"
+     },
+     "action": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "enum": [
+         "caption_chunks",
+         "punch_in",
+         "hook_marker",
+         "music_duck",
+         "sfx_hit",
+         "slow_push",
+         "caption_active_word",
+         "title_card",
+         "j_cut",
+         "l_cut",
+         "progress_bar",
+         "counter",
+         "word_pop",
+         "pointer_marks",
+         "pip_split",
+         "face_crop",
+         "broll_user",
+         "lower_third",
+         "payoff_loop",
+         "color_match",
+         "magnifier",
+         "device_frame",
+         "speed_ramp_freeze",
+         "flash_transition",
+         "speech_clean",
+         "text_behind",
+         "parallax_25d",
+         "chart_anim"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ],
+      "additionalProperties": false
+     },
+     "style_rule": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)+$"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 1
+     },
+     "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "suggestion": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "track",
+     "at",
+     "action",
+     "style_rule",
+     "reason",
+     "confidence",
+     "suggestion"
+    ],
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "action": {
+         "properties": {
+          "type": {
+           "not": {
+            "const": "sfx_hit"
+           }
+          }
+         }
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "until"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "source",
+  "output",
+  "segments",
+  "events"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "anchor": {
+   "type": "object",
+   "properties": {
+    "w": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "edge": {
+     "enum": [
+      "start",
+      "end"
+     ]
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "offset_f": {
+     "type": "integer",
+     "minimum": -15,
+     "maximum": 15
+    }
+   },
+   "required": [
+    "w",
+    "edge",
+    "text"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

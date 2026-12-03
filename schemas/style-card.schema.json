@@ -1,0 +1,396 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.style-card/v1",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "editmetry.style-card/v1"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  "source": {
+   "type": "object",
+   "properties": {
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "duration_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "sha256",
+    "duration_s"
+   ],
+   "additionalProperties": false
+  },
+  "created": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "pacing": {
+   "type": "object",
+   "properties": {
+    "cuts_per_10s": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "shot_len_s": {
+     "$ref": "#/$defs/measuredShotLength"
+    },
+    "speech_gap_p90_s": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "wps": {
+     "$ref": "#/$defs/measuredNumber"
+    }
+   },
+   "required": [
+    "cuts_per_10s",
+    "shot_len_s",
+    "speech_gap_p90_s",
+    "wps"
+   ],
+   "additionalProperties": false
+  },
+  "motion": {
+   "type": "object",
+   "properties": {
+    "zooms_per_10s": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "zoom_scale": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "punch_in_frames": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "slow_push_share": {
+     "$ref": "#/$defs/measuredRatio"
+    }
+   },
+   "required": [
+    "zooms_per_10s",
+    "zoom_scale",
+    "punch_in_frames",
+    "slow_push_share"
+   ],
+   "additionalProperties": false
+  },
+  "captions": {
+   "type": "object",
+   "properties": {
+    "present": {
+     "$ref": "#/$defs/measuredBoolean"
+    },
+    "words_per_group": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "coverage": {
+     "$ref": "#/$defs/measuredRatio"
+    },
+    "box_norm": {
+     "$ref": "#/$defs/measuredBox"
+    },
+    "active_word": {
+     "$ref": "#/$defs/measuredNullableBoolean"
+    },
+    "case": {
+     "$ref": "#/$defs/measuredCase"
+    }
+   },
+   "required": [
+    "present",
+    "words_per_group",
+    "coverage",
+    "box_norm",
+    "active_word",
+    "case"
+   ],
+   "additionalProperties": false
+  },
+  "sound": {
+   "type": "object",
+   "properties": {
+    "sfx_per_10s": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "sfx_on_cut_share": {
+     "$ref": "#/$defs/measuredRatio"
+    },
+    "music_ratio": {
+     "$ref": "#/$defs/measuredRatio"
+    },
+    "lufs_i": {
+     "$ref": "#/$defs/measuredNumber"
+    }
+   },
+   "required": [
+    "sfx_per_10s",
+    "sfx_on_cut_share",
+    "music_ratio",
+    "lufs_i"
+   ],
+   "additionalProperties": false
+  },
+  "structure": {
+   "type": "object",
+   "properties": {
+    "hook_window_s": {
+     "$ref": "#/$defs/measuredNumber"
+    },
+    "sections": {
+     "type": "array"
+    }
+   },
+   "required": [
+    "hook_window_s"
+   ],
+   "additionalProperties": false
+  },
+  "transfer": {
+   "type": "object",
+   "properties": {
+    "tempo_factor_min": {
+     "const": 0.7
+    },
+    "tempo_factor_max": {
+     "const": 1.4
+    },
+    "notes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "tempo_factor_min",
+    "tempo_factor_max",
+    "notes"
+   ],
+   "additionalProperties": false
+  },
+  "examples": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "t_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "kind": {
+      "type": "string",
+      "minLength": 1
+     },
+     "note": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "t_s",
+     "kind",
+     "note"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "source",
+  "created",
+  "pacing",
+  "motion",
+  "captions",
+  "sound",
+  "structure",
+  "transfer",
+  "examples"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "measured": {
+   "type": "object",
+   "properties": {
+    "value": {},
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "confidence": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "method": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "value",
+    "n",
+    "confidence",
+    "method"
+   ]
+  },
+  "measuredNumber": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": "number"
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredRatio": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredBoolean": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": "boolean"
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredShotLength": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": "number",
+       "minimum": 0
+      },
+      "p10": {
+       "type": "number",
+       "minimum": 0
+      },
+      "p90": {
+       "type": "number",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "p10",
+      "p90"
+     ]
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredBox": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": "array",
+       "prefixItems": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        }
+       ],
+       "minItems": 4,
+       "maxItems": 4
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredNullableBoolean": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  },
+  "measuredCase": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/measured"
+    },
+    {
+     "properties": {
+      "value": {
+       "enum": [
+        "upper",
+        "mixed",
+        null
+       ]
+      }
+     }
+    }
+   ],
+   "unevaluatedProperties": false
+  }
+ }
+}

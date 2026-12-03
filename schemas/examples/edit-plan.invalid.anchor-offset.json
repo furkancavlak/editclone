@@ -1,0 +1,74 @@
+{
+ "schema": "editmetry.edit-plan/v1",
+ "source": {
+  "raw_path": "C:/media/raw clip.mp4",
+  "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "words_file": "words.json",
+  "style_card": "fast-challenge-v1",
+  "planner": "model"
+ },
+ "output": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "target_s": 15.0
+ },
+ "segments": [
+  {
+   "id": "opening",
+   "from": {
+    "w": 0,
+    "edge": "start",
+    "text": "one",
+    "offset_f": 16
+   },
+   "to": {
+    "w": 1,
+    "edge": "end",
+    "text": "two.",
+    "offset_f": 2
+   },
+   "reason": "Keep the complete opening thought.",
+   "suggestion": true
+  }
+ ],
+ "events": [
+  {
+   "id": "zoom_1",
+   "track": "video.transform",
+   "at": {
+    "w": 0,
+    "edge": "start",
+    "text": "one"
+   },
+   "until": {
+    "w": 1,
+    "edge": "end",
+    "text": "two."
+   },
+   "action": {
+    "type": "punch_in"
+   },
+   "style_rule": "motion.zoom_scale",
+   "reason": "Accent the opening phrase.",
+   "confidence": 0.87,
+   "suggestion": true
+  },
+  {
+   "id": "hit_1",
+   "track": "audio.sfx",
+   "at": {
+    "w": 1,
+    "edge": "start",
+    "text": "two."
+   },
+   "action": {
+    "type": "sfx_hit"
+   },
+   "style_rule": null,
+   "reason": "Mark the cut.",
+   "confidence": 0.8,
+   "suggestion": false
+  }
+ ]
+}
