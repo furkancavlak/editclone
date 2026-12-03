@@ -1,0 +1,16 @@
+{
+ "schema": "editmetry.element/v1",
+ "id": "hard_cut",
+ "version": "1.0.0",
+ "summary": "A spine boundary between non-adjacent raw ranges.",
+ "track": "spine",
+ "trigger": "Use when two kept segments are separated in the raw footage.",
+ "params": {"type": "object", "properties": {}, "additionalProperties": false},
+ "timing": {"min_f": 0, "max_f": 0},
+ "cooldown_f": 0,
+ "max_per_minute": 120,
+ "renderer": "base",
+ "fallback": "skip",
+ "license": "project-original",
+ "verify": "plan_coverage"
+}

@@ -19,6 +19,7 @@ NAMES = (
     "quality-report",
     "element",
     "fixture-truth",
+    "timeline",
 )
 
 _GATE_IDS = (
@@ -221,6 +222,32 @@ def _edit_plan_errors(obj: object) -> list[str]:
     return found
 
 
+def _timeline_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    segments = obj.get("segments")
+    output = obj.get("output")
+    if not isinstance(segments, list) or not segments or not isinstance(output, dict):
+        return []
+    found: list[str] = []
+    previous_end = 0
+    for index, segment in enumerate(segments):
+        if not isinstance(segment, dict):
+            continue
+        start = segment.get("out_start_f")
+        end = segment.get("out_end_f")
+        if isinstance(start, int) and start != previous_end:
+            found.append(f"segments[{index}].out_start_f: segments must tile the output")
+        if isinstance(start, int) and isinstance(end, int) and end <= start:
+            found.append(f"segments[{index}].out_end_f: must be greater than out_start_f")
+        if isinstance(end, int):
+            previous_end = end
+    frames = output.get("frames")
+    if isinstance(frames, int) and previous_end != frames:
+        found.append("segments[-1].out_end_f: must equal output.frames")
+    return found
+
+
 def errors(obj: object, name: str) -> list[str]:
     """Return stable, sorted schema and cross-field validation errors."""
     found = _schema_errors(obj, name)
@@ -232,6 +259,8 @@ def errors(obj: object, name: str) -> list[str]:
         found.extend(_quality_report_errors(obj))
     elif name == "edit-plan":
         found.extend(_edit_plan_errors(obj))
+    elif name == "timeline":
+        found.extend(_timeline_errors(obj))
     return sorted(set(found))
 
 
