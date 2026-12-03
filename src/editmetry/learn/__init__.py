@@ -1,1 +1,1 @@
-"""Frame-by-frame preparation tools for Editmetry's learning workflow."""
+"""Learning side: prepare, observe, collate, verify."""

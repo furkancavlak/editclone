@@ -1,0 +1,40 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.rules/v1",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.rules/v1"},
+  "editor": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+  "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}}
+ },
+ "required": ["schema", "editor", "rules"], "additionalProperties": false,
+ "$defs": {
+  "condition": {
+   "type": "object",
+   "properties": {
+    "signal": {"enum": ["number_spoken", "sentence_start", "sentence_end", "question", "pause_before_s", "pause_after_s", "loud_word", "section_start", "first_seconds", "last_seconds", "since_last_same_s", "since_last_cut_s", "shot_length_s", "word_is", "model"]},
+    "op": {"enum": ["<", "<=", "==", "!=", ">=", ">", "in"]}, "value": {}
+   },
+   "required": ["signal"], "additionalProperties": false,
+   "allOf": [
+    {"if": {"properties": {"signal": {"const": "model"}}}, "then": {"properties": {"value": {"type": "string", "minLength": 1}}, "required": ["value"]}},
+    {"if": {"properties": {"signal": {"const": "word_is"}}}, "then": {"properties": {"value": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}, "required": ["value"]}}
+   ]
+  },
+  "rule": {
+   "type": "object",
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"}, "status": {"enum": ["observation", "candidate", "rule"]}, "title": {"type": "string", "minLength": 1},
+    "does": {"type": "object", "properties": {"element": {"type": "string", "pattern": "^[a-z0-9_:-]+$"}, "params": {"type": "object"}}, "required": ["element", "params"], "additionalProperties": false},
+    "when": {"type": "array", "items": {"$ref": "#/$defs/condition"}}, "not_when": {"type": "array", "items": {"$ref": "#/$defs/condition"}},
+    "support": {"type": "object", "properties": {"videos": {"type": "integer", "minimum": 1}, "times": {"type": "integer", "minimum": 1}, "opportunities": {"type": "integer", "minimum": 1}, "counter_examples": {"type": "array", "items": {"type": "object", "properties": {"source": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "f": {"type": "integer", "minimum": 0}, "note": {"type": "string"}}, "required": ["source", "f", "note"], "additionalProperties": false}}}, "required": ["videos", "times", "opportunities", "counter_examples"], "additionalProperties": false},
+    "limits": {"type": "object", "properties": {"cooldown_f": {"type": "integer", "minimum": 0}, "max_per_min": {"type": "integer", "minimum": 1}}, "required": ["cooldown_f", "max_per_min"], "additionalProperties": false},
+    "otherwise": {"const": "nothing"},
+    "evidence": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {"source": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "start_f": {"type": "integer", "minimum": 0}, "end_f": {"type": "integer", "minimum": 1}}, "required": ["source", "start_f", "end_f"], "additionalProperties": false}},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "note": {"type": "string"}
+   },
+   "required": ["id", "status", "title", "does", "when", "not_when", "support", "limits", "otherwise", "evidence", "confidence", "note"],
+   "additionalProperties": false
+  }
+ }
+}

@@ -1,0 +1,3 @@
+{
+ "schema": "editmetry.observations/v1", "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "chunk": "c01", "start_f": 0, "end_f": 120, "observer": {"model": "watch-model", "pass": 1}, "events": [], "notes": "", "path": "reference.mp4"
+}

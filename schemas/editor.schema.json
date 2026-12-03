@@ -1,0 +1,10 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "editmetry.editor/v1", "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.editor/v1"}, "name": {"type": "string", "pattern": "^[a-z0-9_-]+$"}, "title": {"type": "string", "minLength": 1}, "created": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+  "sources": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "label": {"type": "string", "minLength": 1}, "duration_s": {"type": "number", "exclusiveMinimum": 0}, "fps": {"type": "number", "exclusiveMinimum": 0}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}, "frames": {"type": "integer", "minimum": 1}, "frames_seen": {"type": "integer", "minimum": 0}, "learned": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}}, "required": ["sha256", "label", "duration_s", "fps", "width", "height", "frames", "frames_seen", "learned"], "additionalProperties": false}},
+  "models": {"type": "object", "properties": {"watch": {"type": "string", "minLength": 1}, "interpret": {"type": "string", "minLength": 1}, "final": {"type": "string", "minLength": 1}}, "required": ["watch", "interpret", "final"], "additionalProperties": false},
+  "counts": {"type": "object", "properties": {"observation": {"type": "integer", "minimum": 0}, "candidate": {"type": "integer", "minimum": 0}, "rule": {"type": "integer", "minimum": 0}}, "required": ["observation", "candidate", "rule"], "additionalProperties": false}
+ },
+ "required": ["schema", "name", "title", "created", "sources", "models", "counts"], "additionalProperties": false
+}

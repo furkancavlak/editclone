@@ -1,0 +1,62 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.learned-timeline/v1",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.learned-timeline/v1"},
+  "source": {
+   "type": "object",
+   "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "fps": {"type": "number", "exclusiveMinimum": 0}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}, "frames": {"type": "integer", "minimum": 1}, "duration_s": {"type": "number", "exclusiveMinimum": 0}},
+   "required": ["sha256", "fps", "width", "height", "frames", "duration_s"],
+   "additionalProperties": false
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {"type": "string", "pattern": "^e[0-9]{4}$"},
+     "chunks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^c[0-9]+$"}},
+     "kind": {"enum": ["cut", "zoom", "pan", "shake", "speed", "text_in", "text_out", "caption_style", "transition", "layer", "graphic", "color", "effect", "other"]},
+     "start_f": {"type": "integer", "minimum": 0}, "end_f": {"type": "integer", "minimum": 1},
+     "what": {"type": "string", "minLength": 1}, "from": {"type": "object"}, "to": {"type": "object"},
+     "motion": {"enum": ["instant", "linear", "ease_in", "ease_out", "ease_in_out", "spring", "overshoot", "unknown"]},
+     "box_norm": {"oneOf": [{"type": "null"}, {"type": "array", "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}], "minItems": 4, "maxItems": 4}]},
+     "tied_to": {"$ref": "#/$defs/tied"},
+     "evidence_f": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+     "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "unsure": {"type": "string"}
+    },
+    "required": ["id", "chunks", "kind", "start_f", "end_f", "what", "from", "to", "motion", "box_norm", "tied_to", "evidence_f", "confidence", "unsure"],
+    "additionalProperties": false
+   }
+  },
+  "crosscheck": {
+   "type": "object",
+   "properties": {"cut": {"$ref": "#/$defs/cutCheck"}, "motion": {"$ref": "#/$defs/rangeCheck"}, "text": {"$ref": "#/$defs/rangeCheck"}},
+   "required": ["cut", "motion", "text"], "additionalProperties": false
+  }
+ },
+ "required": ["schema", "source", "events", "crosscheck"],
+ "additionalProperties": false,
+ "$defs": {
+  "cutCheck": {
+   "type": "object",
+   "properties": {"engine": {"type": "integer", "minimum": 0}, "watchers": {"type": "integer", "minimum": 0}, "matched": {"type": "integer", "minimum": 0}, "engine_only": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "watchers_only": {"type": "array", "items": {"type": "integer", "minimum": 0}}},
+   "required": ["engine", "watchers", "matched", "engine_only", "watchers_only"], "additionalProperties": false
+  },
+  "rangeCheck": {
+   "type": "object",
+   "properties": {"engine": {"type": "integer", "minimum": 0}, "watchers": {"type": "integer", "minimum": 0}, "matched": {"type": "integer", "minimum": 0}, "engine_only": {"type": "array", "items": {"$ref": "#/$defs/range"}}, "watchers_only": {"type": "array", "items": {"$ref": "#/$defs/range"}}},
+   "required": ["engine", "watchers", "matched", "engine_only", "watchers_only"], "additionalProperties": false
+  },
+  "range": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 1}], "minItems": 2, "maxItems": 2},
+  "tied": {
+   "oneOf": [
+    {"type": "object", "properties": {"type": {"const": "word"}, "w": {"type": "integer", "minimum": 0}}, "required": ["type", "w"], "additionalProperties": false},
+    {"type": "object", "properties": {"type": {"enum": ["sfx", "beat"]}, "t_s": {"type": "number", "minimum": 0}}, "required": ["type", "t_s"], "additionalProperties": false},
+    {"type": "object", "properties": {"type": {"const": "cut"}, "f": {"type": "integer", "minimum": 0}}, "required": ["type", "f"], "additionalProperties": false},
+    {"type": "object", "properties": {"type": {"const": "none"}}, "required": ["type"], "additionalProperties": false}
+   ]
+  }
+ }
+}

@@ -1,0 +1,3 @@
+{
+ "schema": "editmetry.editor/v1", "name": "Bad Name", "title": "Sample editor", "created": "2026-12-04", "sources": [{"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "label": "sample 1", "duration_s": 10.0, "fps": 30.0, "width": 540, "height": 960, "frames": 300, "frames_seen": 300, "learned": "2026-12-04"}], "models": {"watch": "watch-model", "interpret": "interpret-model", "final": "final-model"}, "counts": {"observation": 0, "candidate": 1, "rule": 0}
+}
