@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.prepare/v1",
+ "source": {"path": "C:/video.mp4", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fps": 30.0, "width": 540, "height": 960, "frames": 8, "duration_s": 0.267, "has_audio": false},
+ "layout": {"cols": 4, "rows": 1, "tile_w": 384, "tile_h": 682, "label_h": 36, "strip_w": 1536, "strip_h": 718, "jpeg_quality": 90, "overview": {"tile_w": 96, "tile_h": 170, "label_h": 14, "cols": 16, "rows": 8}},
+ "strips": [{"id": "s000001", "start_f": 1, "end_f": 8, "image": "strips/s000001.jpg", "diff": "diffs/s000001.jpg"}],
+ "overview": [{"id": "o0001", "start_f": 0, "end_f": 8, "image": "overview/o0001.jpg"}],
+ "chunks": [{"id": "c01", "core_start_f": 0, "core_end_f": 8, "start_f": 0, "end_f": 8, "strips": ["s000001"], "words": null, "attention": []}]
+}
