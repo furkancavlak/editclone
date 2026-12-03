@@ -20,6 +20,7 @@ NAMES = (
     "element",
     "fixture-truth",
     "timeline",
+    "prepare",
 )
 
 _GATE_IDS = (
@@ -248,6 +249,73 @@ def _timeline_errors(obj: object) -> list[str]:
     return found
 
 
+def _range_coverage_errors(
+    items: object,
+    start_key: str,
+    end_key: str,
+    frames: int | None,
+    path: str,
+) -> list[str]:
+    if not isinstance(items, list) or not items:
+        return []
+    found: list[str] = []
+    previous_end = 0
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        start = item.get(start_key)
+        end = item.get(end_key)
+        if isinstance(start, int) and start != previous_end:
+            found.append(f"{path}[{index}].{start_key}: ranges must tile from frame 0 without gaps or overlap")
+        if isinstance(start, int) and isinstance(end, int) and end <= start:
+            found.append(f"{path}[{index}].{end_key}: must be greater than {start_key}")
+        if isinstance(end, int):
+            previous_end = end
+    if isinstance(frames, int) and previous_end != frames:
+        found.append(f"{path}[-1].{end_key}: must equal source.frames")
+    return found
+
+
+def _prepare_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    source = obj.get("source")
+    frames = source.get("frames") if isinstance(source, dict) else None
+    frames = frames if isinstance(frames, int) else None
+    found = _range_coverage_errors(obj.get("strips"), "start_f", "end_f", frames, "strips")
+    found.extend(_range_coverage_errors(obj.get("overview"), "start_f", "end_f", frames, "overview"))
+    found.extend(
+        _range_coverage_errors(obj.get("chunks"), "core_start_f", "core_end_f", frames, "chunks")
+    )
+
+    strips = obj.get("strips")
+    strip_ids = {
+        item.get("id") for item in strips if isinstance(item, dict) and isinstance(item.get("id"), str)
+    } if isinstance(strips, list) else set()
+    chunks = obj.get("chunks")
+    if isinstance(chunks, list):
+        for index, chunk in enumerate(chunks):
+            if not isinstance(chunk, dict):
+                continue
+            start = chunk.get("start_f")
+            end = chunk.get("end_f")
+            core_start = chunk.get("core_start_f")
+            core_end = chunk.get("core_end_f")
+            if all(isinstance(value, int) for value in (start, end, core_start, core_end)):
+                if end <= start:
+                    found.append(f"chunks[{index}].end_f: must be greater than start_f")
+                if start > core_start or end < core_end:
+                    found.append(f"chunks[{index}]: start_f/end_f must contain the core range")
+            references = chunk.get("strips")
+            if isinstance(references, list):
+                for ref_index, strip_id in enumerate(references):
+                    if isinstance(strip_id, str) and strip_id not in strip_ids:
+                        found.append(
+                            f"chunks[{index}].strips[{ref_index}]: must name an existing strip"
+                        )
+    return found
+
+
 def errors(obj: object, name: str) -> list[str]:
     """Return stable, sorted schema and cross-field validation errors."""
     found = _schema_errors(obj, name)
@@ -261,6 +329,8 @@ def errors(obj: object, name: str) -> list[str]:
         found.extend(_edit_plan_errors(obj))
     elif name == "timeline":
         found.extend(_timeline_errors(obj))
+    elif name == "prepare":
+        found.extend(_prepare_errors(obj))
     return sorted(set(found))
 
 

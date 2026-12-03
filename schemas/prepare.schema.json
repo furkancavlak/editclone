@@ -1,0 +1,130 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.prepare/v1",
+ "type": "object",
+ "$defs": {
+  "source": {
+   "type": "object",
+   "properties": {
+    "path": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+    "width": {"type": "integer", "minimum": 1},
+    "height": {"type": "integer", "minimum": 1},
+    "frames": {"type": "integer", "minimum": 1},
+    "duration_s": {"type": "number", "exclusiveMinimum": 0},
+    "has_audio": {"type": "boolean"}
+   },
+   "required": ["path", "sha256", "fps", "width", "height", "frames", "duration_s", "has_audio"],
+   "additionalProperties": false
+  },
+  "range": {
+   "type": "object",
+   "properties": {
+    "id": {"type": "string", "pattern": "^[so][0-9]+$"},
+    "start_f": {"type": "integer", "minimum": 0},
+    "end_f": {"type": "integer", "minimum": 1},
+    "image": {"type": "string", "pattern": "^(strips|overview)/[so][0-9]+\\.jpg$"}
+   },
+   "required": ["id", "start_f", "end_f", "image"],
+   "additionalProperties": false
+  }
+ },
+ "properties": {
+  "schema": {"const": "editmetry.prepare/v1"},
+  "source": {"$ref": "#/$defs/source"},
+  "layout": {
+   "type": "object",
+   "properties": {
+    "cols": {"type": "integer", "minimum": 1},
+    "rows": {"type": "integer", "minimum": 1},
+    "tile_w": {"type": "integer", "minimum": 1},
+    "tile_h": {"type": "integer", "minimum": 1},
+    "label_h": {"type": "integer", "minimum": 1},
+    "strip_w": {"type": "integer", "minimum": 1},
+    "strip_h": {"type": "integer", "minimum": 1},
+    "jpeg_quality": {"const": 90},
+    "overview": {
+     "type": "object",
+     "properties": {
+      "tile_w": {"type": "integer", "minimum": 1},
+      "tile_h": {"type": "integer", "minimum": 1},
+      "label_h": {"type": "integer", "minimum": 1},
+      "cols": {"type": "integer", "minimum": 1},
+      "rows": {"type": "integer", "minimum": 1}
+     },
+     "required": ["tile_w", "tile_h", "label_h", "cols", "rows"],
+     "additionalProperties": false
+    }
+   },
+   "required": ["cols", "rows", "tile_w", "tile_h", "label_h", "strip_w", "strip_h", "jpeg_quality", "overview"],
+   "additionalProperties": false
+  },
+  "strips": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {"type": "string", "pattern": "^s[0-9]{6}$"},
+     "start_f": {"type": "integer", "minimum": 0},
+     "end_f": {"type": "integer", "minimum": 1},
+     "image": {"type": "string", "pattern": "^strips/s[0-9]{6}\\.jpg$"},
+     "diff": {"type": "string", "pattern": "^diffs/s[0-9]{6}\\.jpg$"}
+    },
+    "required": ["id", "start_f", "end_f", "image", "diff"],
+    "additionalProperties": false
+   }
+  },
+  "overview": {
+   "type": "array",
+   "minItems": 1,
+   "items": {"$ref": "#/$defs/range"}
+  },
+  "chunks": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {"type": "string", "pattern": "^c[0-9]{2,}$"},
+     "core_start_f": {"type": "integer", "minimum": 0},
+     "core_end_f": {"type": "integer", "minimum": 1},
+     "start_f": {"type": "integer", "minimum": 0},
+     "end_f": {"type": "integer", "minimum": 1},
+     "strips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "pattern": "^s[0-9]{6}$"},
+      "uniqueItems": true
+     },
+     "words": {
+      "oneOf": [
+       {"type": "null"},
+       {"type": "array", "prefixItems": [{"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 0}], "minItems": 2, "maxItems": 2}
+      ]
+     },
+     "attention": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {"enum": ["cut", "motion", "text", "sfx"]},
+        "start_f": {"type": "integer", "minimum": 0},
+        "end_f": {"type": "integer", "minimum": 1},
+        "source": {"enum": ["measure.shots", "measure.motion", "measure.text", "measure.audio"]},
+        "note": {"type": "string"}
+       },
+       "required": ["kind", "start_f", "end_f", "source", "note"],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": ["id", "core_start_f", "core_end_f", "start_f", "end_f", "strips", "words", "attention"],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": ["schema", "source", "layout", "strips", "overview", "chunks"],
+ "additionalProperties": false
+}
