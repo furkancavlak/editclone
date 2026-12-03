@@ -23,10 +23,14 @@
    "const": 30
   },
   "width": {
-   "const": 1080
+   "type": "integer",
+   "minimum": 64,
+   "multipleOf": 2
   },
   "height": {
-   "const": 1920
+   "type": "integer",
+   "minimum": 64,
+   "multipleOf": 2
   },
   "frames": {
    "type": "integer",
