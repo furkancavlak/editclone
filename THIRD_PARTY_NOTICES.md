@@ -1,0 +1,17 @@
+# Third-party notices
+
+editmetry's own code is MIT licensed (see `LICENSE`). It calls or depends on the software below. Nothing in this list is copied into the repository.
+
+| Software | How it is used | License |
+|---|---|---|
+| FFmpeg | Called as an external program found on the user's system. Not bundled. | LGPL/GPL, depending on the user's build |
+| HyperFrames 0.10.10 | npm dependency; renders the graphics layer | Apache-2.0 |
+| faster-whisper, CTranslate2 | Python dependency; word timings | MIT |
+| OpenCV | Python dependency; frame analysis | Apache-2.0 |
+| PySceneDetect | Python dependency; cut detection | BSD-3-Clause |
+| librosa | Python dependency; audio analysis | ISC |
+| NumPy, SoundFile, jsonschema | Python dependencies | BSD-3-Clause, BSD-3-Clause, MIT |
+
+Speech models are downloaded by the user under their own licenses. Reference videos, music, fonts and sound effects of other people are never part of this repository.
+
+This table is checked against the installed packages before every release.

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "editmetry"
+version = "0.0.1"
+description = "Measure the editing language of a reference video and apply it to your own talking footage."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+  "numpy",
+  "opencv-python-headless>=4.9",
+  "scenedetect>=0.6.4",
+  "librosa>=0.10",
+  "soundfile",
+  "faster-whisper>=1.0",
+  "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+editmetry = "editmetry.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+markers = [
+  "slow: needs ffmpeg renders or a speech model; deselect with -m 'not slow'",
+]

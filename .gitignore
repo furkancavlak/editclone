@@ -1,0 +1,31 @@
+# environments and caches
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# lane worktrees and private notes
+.wt/
+CLAUDE.local.md
+.claude/
+
+# outputs and media never enter the repository
+out/
+tmp/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.ogg
+# small generated test media is rebuilt by tests/fixtures/make_fixture.py
+tests/fixtures/_gen/

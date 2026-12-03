@@ -1,0 +1,10 @@
+{
+  "name": "editmetry-overlay",
+  "private": true,
+  "description": "Graphics layer of editmetry. HyperFrames renders only the frames that carry graphics.",
+  "license": "MIT",
+  "engines": { "node": ">=22.19" },
+  "dependencies": {
+    "hyperframes": "0.10.10"
+  }
+}
