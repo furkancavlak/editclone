@@ -1,0 +1,4 @@
+{
+ "schema": "editmetry.rules/v1", "editor": "sample-editor",
+ "rules": [{"id": "r01", "status": "candidate", "title": "Punch in when a number is spoken", "does": {"element": "punch_in", "params": {"scale": 1.12, "ramp_f": 6}}, "when": [{"signal": "number_spoken"}], "not_when": [{"signal": "since_last_same_s", "op": "<", "value": 2.0}], "support": {"videos": 1, "times": 2, "opportunities": 3, "counter_examples": []}, "limits": {"cooldown_f": 45, "max_per_min": 12}, "otherwise": "nothing", "evidence": [{"source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_f": 40, "end_f": 50}], "confidence": 0.6, "note": ""}]
+}

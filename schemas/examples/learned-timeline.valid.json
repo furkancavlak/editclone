@@ -1,0 +1,6 @@
+{
+ "schema": "editmetry.learned-timeline/v1",
+ "source": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fps": 30.0, "width": 540, "height": 960, "frames": 300, "duration_s": 10.0},
+ "events": [{"id": "e0001", "chunks": ["c01"], "kind": "zoom", "start_f": 40, "end_f": 50, "what": "The picture pushes in quickly.", "from": {"scale": 1.0}, "to": {"scale": 1.12}, "motion": "ease_out", "box_norm": null, "tied_to": {"type": "none"}, "evidence_f": [39, 45], "confidence": 0.8, "unsure": ""}],
+ "crosscheck": {"cut": {"engine": 1, "watchers": 1, "matched": 1, "engine_only": [], "watchers_only": []}, "motion": {"engine": 1, "watchers": 1, "matched": 1, "engine_only": [], "watchers_only": []}, "text": {"engine": 0, "watchers": 0, "matched": 0, "engine_only": [], "watchers_only": []}}
+}

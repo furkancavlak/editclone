@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.observations/v1",
+ "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "chunk": "c01", "start_f": 0, "end_f": 120,
+ "observer": {"model": "watch-model", "pass": 1},
+ "events": [{"id": "c01-e01", "kind": "zoom", "start_f": 40, "end_f": 50, "what": "The picture pushes in quickly.", "from": {"scale": 1.0}, "to": {"scale": 1.12}, "motion": "ease_out", "box_norm": null, "tied_to": {"type": "word", "w": 0}, "evidence_f": [39, 45, 50], "confidence": 0.8, "unsure": ""}],
+ "notes": ""
+}

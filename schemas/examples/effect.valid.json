@@ -1,0 +1,6 @@
+{
+ "schema": "editmetry.effect/v1", "name": "word-slam", "title": "Word slam", "summary": "Words settle into place.", "class": "redrawable", "kind": "overlay", "duration_f": 36,
+ "params": {"type": "object", "properties": {"words": {"type": "array"}, "accent": {"type": "string"}}, "required": ["words"], "additionalProperties": false}, "defaults": {"words": ["ONE"], "accent": "#FFE14A"},
+ "learned_from": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_f": 40, "end_f": 76}, "match": {"rounds": 3, "left_over": ""},
+ "generalization": {"tests": [{"name": "other_text", "passed": true}, {"name": "other_duration", "passed": true}, {"name": "other_color", "passed": true}, {"name": "other_aspect", "passed": true}, {"name": "other_background", "passed": true}, {"name": "unseen_recording", "passed": true}], "verdict": "general"}, "status": "accepted"
+}

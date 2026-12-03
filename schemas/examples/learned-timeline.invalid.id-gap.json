@@ -1,0 +1,5 @@
+{
+ "schema": "editmetry.learned-timeline/v1", "source": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fps": 30.0, "width": 540, "height": 960, "frames": 300, "duration_s": 10.0},
+ "events": [{"id": "e0002", "chunks": ["c01"], "kind": "zoom", "start_f": 40, "end_f": 50, "what": "Zoom.", "from": {}, "to": {}, "motion": "linear", "box_norm": null, "tied_to": {"type": "none"}, "evidence_f": [40, 49], "confidence": 0.8, "unsure": ""}],
+ "crosscheck": {"cut": {"engine": 0, "watchers": 0, "matched": 0, "engine_only": [], "watchers_only": []}, "motion": {"engine": 1, "watchers": 1, "matched": 1, "engine_only": [], "watchers_only": []}, "text": {"engine": 0, "watchers": 0, "matched": 0, "engine_only": [], "watchers_only": []}}
+}

@@ -1,0 +1,4 @@
+{
+ "schema": "editmetry.learned-timeline/v1", "source": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fps": 30.0, "width": 540, "height": 960, "frames": 300, "duration_s": 10.0}, "events": [],
+ "crosscheck": {"cut": {"engine": 1, "watchers": 0, "matched": 1, "engine_only": [], "watchers_only": []}, "motion": {"engine": 0, "watchers": 0, "matched": 0, "engine_only": [], "watchers_only": []}, "text": {"engine": 0, "watchers": 0, "matched": 0, "engine_only": [], "watchers_only": []}}
+}

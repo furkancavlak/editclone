@@ -1,0 +1,3 @@
+{
+ "schema": "editmetry.effect/v1", "name": "word-slam", "title": "Word slam", "summary": "Words settle into place.", "class": "not_reproducible", "kind": "overlay", "duration_f": 36, "params": {"type": "object"}, "defaults": {}, "learned_from": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_f": 40, "end_f": 76}, "match": {"rounds": 1, "left_over": ""}, "generalization": {"tests": [], "verdict": "this_clip_only"}, "status": "accepted"
+}

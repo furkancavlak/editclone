@@ -8,7 +8,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from editmetry.paths import schemas_dir
+from editmetry.paths import elements_dir, schemas_dir
 
 
 NAMES = (
@@ -20,6 +20,11 @@ NAMES = (
     "element",
     "fixture-truth",
     "timeline",
+    "observations",
+    "learned-timeline",
+    "rules",
+    "editor",
+    "effect",
 )
 
 _GATE_IDS = (
@@ -41,6 +46,14 @@ _METRIC_IDS = (
     "caption_coverage",
     "sfx_per_10s",
     "speech_gap_p90",
+)
+_GENERALIZATION_TESTS = (
+    "other_text",
+    "other_duration",
+    "other_color",
+    "other_aspect",
+    "other_background",
+    "unseen_recording",
 )
 
 
@@ -248,6 +261,202 @@ def _timeline_errors(obj: object) -> list[str]:
     return found
 
 
+def _observations_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    found: list[str] = []
+    chunk_start = obj.get("start_f")
+    chunk_end = obj.get("end_f")
+    if isinstance(chunk_start, int) and isinstance(chunk_end, int) and chunk_end <= chunk_start:
+        found.append("end_f: must be greater than start_f")
+    events = obj.get("events")
+    if not isinstance(events, list):
+        return found
+    seen: set[str] = set()
+    for index, event in enumerate(events):
+        if not isinstance(event, dict):
+            continue
+        event_id = event.get("id")
+        if isinstance(event_id, str):
+            if event_id in seen:
+                found.append(f"events[{index}].id: must be unique")
+            seen.add(event_id)
+        start = event.get("start_f")
+        end = event.get("end_f")
+        if isinstance(start, int) and isinstance(end, int):
+            if end <= start:
+                found.append(f"events[{index}].end_f: must be greater than start_f")
+            if isinstance(chunk_start, int) and isinstance(chunk_end, int):
+                if start < chunk_start or end > chunk_end:
+                    found.append(f"events[{index}]: range must lie inside the chunk range")
+        evidence = event.get("evidence_f")
+        if isinstance(evidence, list) and all(isinstance(frame, int) for frame in evidence):
+            if isinstance(chunk_start, int) and isinstance(chunk_end, int):
+                for frame_index, frame in enumerate(evidence):
+                    if frame < chunk_start or frame >= chunk_end:
+                        found.append(
+                            f"events[{index}].evidence_f[{frame_index}]: frame must lie inside the chunk range"
+                        )
+            if isinstance(start, int) and isinstance(end, int) and not any(
+                start - 2 <= frame <= end + 2 for frame in evidence
+            ):
+                found.append(
+                    f"events[{index}].evidence_f: at least one frame must be within 2 frames of the event range"
+                )
+            if event.get("kind") == "cut" and isinstance(start, int):
+                required = {start - 1, start}
+                if not required.issubset(evidence):
+                    found.append(
+                        f"events[{index}].evidence_f: a cut at frame {start} requires frames {start - 1} and {start}"
+                    )
+    return found
+
+
+def _learned_timeline_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    found: list[str] = []
+    events = obj.get("events")
+    if isinstance(events, list):
+        expected_order = sorted(
+            range(len(events)),
+            key=lambda index: (
+                events[index].get("start_f", -1) if isinstance(events[index], dict) else -1,
+                events[index].get("kind", "") if isinstance(events[index], dict) else "",
+            ),
+        )
+        if expected_order != list(range(len(events))):
+            found.append("events: must be sorted by start_f then kind")
+        for index, event in enumerate(events):
+            if not isinstance(event, dict):
+                continue
+            if event.get("id") != f"e{index + 1:04d}":
+                found.append(f"events[{index}].id: must be e{index + 1:04d} without gaps")
+            start = event.get("start_f")
+            end = event.get("end_f")
+            if isinstance(start, int) and isinstance(end, int) and end <= start:
+                found.append(f"events[{index}].end_f: must be greater than start_f")
+    crosscheck = obj.get("crosscheck")
+    if isinstance(crosscheck, dict):
+        for kind in ("cut", "motion", "text"):
+            item = crosscheck.get(kind)
+            if not isinstance(item, dict):
+                continue
+            engine = item.get("engine")
+            watchers = item.get("watchers")
+            matched = item.get("matched")
+            if not all(isinstance(value, int) for value in (engine, watchers, matched)):
+                continue
+            if matched > engine:
+                found.append(f"crosscheck.{kind}.matched: must not exceed engine")
+            if matched > watchers:
+                found.append(f"crosscheck.{kind}.matched: must not exceed watchers")
+            engine_only = item.get("engine_only")
+            watchers_only = item.get("watchers_only")
+            if isinstance(engine_only, list) and len(engine_only) != engine - matched:
+                found.append(
+                    f"crosscheck.{kind}.engine_only: length must equal engine minus matched"
+                )
+            if isinstance(watchers_only, list) and len(watchers_only) != watchers - matched:
+                found.append(
+                    f"crosscheck.{kind}.watchers_only: length must equal watchers minus matched"
+                )
+    return found
+
+
+def _rules_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict) or not isinstance(obj.get("rules"), list):
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+    whole_edit = {"caption", "cut_rhythm", "sound", "structure"}
+    for index, rule in enumerate(obj["rules"]):
+        if not isinstance(rule, dict):
+            continue
+        rule_id = rule.get("id")
+        if isinstance(rule_id, str):
+            if rule_id in seen:
+                found.append(f"rules[{index}].id: must be unique")
+            seen.add(rule_id)
+        support = rule.get("support")
+        if isinstance(support, dict):
+            videos = support.get("videos")
+            times = support.get("times")
+            opportunities = support.get("opportunities")
+            status = rule.get("status")
+            if status == "rule" and isinstance(videos, int) and videos < 2:
+                found.append(f"rules[{index}].support.videos: rule needs at least 2 videos")
+            if status == "candidate" and isinstance(times, int) and times < 2:
+                found.append(f"rules[{index}].support.times: candidate needs at least 2 times")
+            if isinstance(times, int) and times == 1 and status != "observation":
+                found.append(f"rules[{index}].status: support.times 1 must be observation")
+            if isinstance(times, int) and isinstance(opportunities, int) and times > opportunities:
+                found.append(f"rules[{index}].support.times: must not exceed opportunities")
+        does = rule.get("does")
+        element = does.get("element") if isinstance(does, dict) else None
+        if isinstance(element, str):
+            learned_effect = element.startswith("effect:") and len(element) > len("effect:")
+            if element not in whole_edit and not learned_effect and not (elements_dir() / f"{element}.json").is_file():
+                found.append(f"rules[{index}].does.element: unknown element {element!r}")
+        evidence = rule.get("evidence")
+        if isinstance(evidence, list):
+            for evidence_index, item in enumerate(evidence):
+                if not isinstance(item, dict):
+                    continue
+                start = item.get("start_f")
+                end = item.get("end_f")
+                if isinstance(start, int) and isinstance(end, int) and end <= start:
+                    found.append(
+                        f"rules[{index}].evidence[{evidence_index}].end_f: must be greater than start_f"
+                    )
+    return found
+
+
+def _editor_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict) or not isinstance(obj.get("sources"), list):
+        return []
+    found: list[str] = []
+    for index, source in enumerate(obj["sources"]):
+        if isinstance(source, dict) and source.get("frames_seen") != source.get("frames"):
+            found.append(f"sources[{index}].frames_seen: must equal frames")
+    return found
+
+
+def _effect_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    found: list[str] = []
+    learned_from = obj.get("learned_from")
+    if isinstance(learned_from, dict):
+        start = learned_from.get("start_f")
+        end = learned_from.get("end_f")
+        if isinstance(start, int) and isinstance(end, int) and end <= start:
+            found.append("learned_from.end_f: must be greater than start_f")
+    params = obj.get("params")
+    defaults = obj.get("defaults")
+    if isinstance(params, dict) and isinstance(defaults, dict):
+        try:
+            Draft202012Validator.check_schema(params)
+        except Exception as exc:  # jsonschema exposes several schema-error subclasses
+            found.append(f"params: invalid JSON Schema: {exc}")
+        else:
+            for issue in Draft202012Validator(params).iter_errors(defaults):
+                found.append(f"defaults{('.' + _path(issue.absolute_path)) if issue.absolute_path else ''}: {issue.message}")
+    generalization = obj.get("generalization")
+    if isinstance(generalization, dict) and isinstance(generalization.get("tests"), list):
+        tests = generalization["tests"]
+        counts = Counter(item.get("name") for item in tests if isinstance(item, dict))
+        if generalization.get("verdict") == "general":
+            for name in _GENERALIZATION_TESTS:
+                if counts[name] != 1:
+                    found.append(f"generalization.tests: {name!r} must appear exactly once for general verdict")
+            if any(isinstance(item, dict) and item.get("passed") is not True for item in tests):
+                found.append("generalization.tests: every test must pass for general verdict")
+    if obj.get("class") == "not_reproducible" and obj.get("status") != "described":
+        found.append("status: not_reproducible effects must be described")
+    return found
+
+
 def errors(obj: object, name: str) -> list[str]:
     """Return stable, sorted schema and cross-field validation errors."""
     found = _schema_errors(obj, name)
@@ -261,6 +470,16 @@ def errors(obj: object, name: str) -> list[str]:
         found.extend(_edit_plan_errors(obj))
     elif name == "timeline":
         found.extend(_timeline_errors(obj))
+    elif name == "observations":
+        found.extend(_observations_errors(obj))
+    elif name == "learned-timeline":
+        found.extend(_learned_timeline_errors(obj))
+    elif name == "rules":
+        found.extend(_rules_errors(obj))
+    elif name == "editor":
+        found.extend(_editor_errors(obj))
+    elif name == "effect":
+        found.extend(_effect_errors(obj))
     return sorted(set(found))
 
 

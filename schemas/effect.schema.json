@@ -1,0 +1,13 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "editmetry.effect/v1", "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.effect/v1"}, "name": {"type": "string", "pattern": "^[a-z0-9_-]+$"}, "title": {"type": "string", "minLength": 1}, "summary": {"type": "string", "minLength": 1},
+  "class": {"enum": ["redrawable", "partial", "not_reproducible"]}, "kind": {"enum": ["overlay", "transform", "composite"]}, "duration_f": {"type": "integer", "minimum": 1},
+  "params": {"type": "object"}, "defaults": {"type": "object"},
+  "learned_from": {"type": "object", "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "start_f": {"type": "integer", "minimum": 0}, "end_f": {"type": "integer", "minimum": 1}}, "required": ["sha256", "start_f", "end_f"], "additionalProperties": false},
+  "match": {"type": "object", "properties": {"rounds": {"type": "integer", "minimum": 0}, "left_over": {"type": "string"}}, "required": ["rounds", "left_over"], "additionalProperties": false},
+  "generalization": {"type": "object", "properties": {"tests": {"type": "array", "items": {"type": "object", "properties": {"name": {"enum": ["other_text", "other_duration", "other_color", "other_aspect", "other_background", "unseen_recording"]}, "passed": {"type": "boolean"}}, "required": ["name", "passed"], "additionalProperties": false}}, "verdict": {"enum": ["general", "this_clip_only"]}}, "required": ["tests", "verdict"], "additionalProperties": false},
+  "status": {"enum": ["draft", "accepted", "described"]}
+ },
+ "required": ["schema", "name", "title", "summary", "class", "kind", "duration_f", "params", "defaults", "learned_from", "match", "generalization", "status"], "additionalProperties": false
+}
