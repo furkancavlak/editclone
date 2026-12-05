@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.overrides/v1",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.overrides/v1"},
+  "editor": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+  "note": {"type": "string"},
+  "overrides": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "effect": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+     "params": {"type": "object"},
+     "set": {"type": "object"},
+     "applies_to": {"type": "array", "items": {"type": "string", "minLength": 1}},
+     "reason": {"type": "string"}
+    },
+    "required": ["effect", "params"]
+   }
+  }
+ },
+ "required": ["schema", "editor", "overrides"],
+ "additionalProperties": false
+}
