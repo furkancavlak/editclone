@@ -106,6 +106,16 @@ Long-form behaviour is unknown.
 """
 
 
+NOTES = """# Word slam
+
+## What the editor does
+Three words drop in.
+
+## Where the editor uses it
+- f40-76 on the hook number; trigger: a number in the first sentence.
+"""
+
+
 def make_library(tmp_path: Path) -> tuple[Path, Path, Path]:
     library = tmp_path / "library"
     editor = copy.deepcopy(example("editor"))
@@ -120,4 +130,8 @@ def make_library(tmp_path: Path) -> tuple[Path, Path, Path]:
     write_json(editor_dir / "timeline" / f"{SHA[:12]}.json", timeline, "learned-timeline")
     write_json(effect_dir / "effect.json", effect, "effect")
     (effect_dir / "recipe").mkdir(parents=True)
+    (effect_dir / "recipe" / "build.py").write_text("# renders the effect between two pictures\n", encoding="utf-8")
+    (effect_dir / "preview.mp4").write_bytes(b"preview")
+    (effect_dir / "match.json").write_text('{"rounds": 3}', encoding="utf-8")
+    (effect_dir / "notes.md").write_text(NOTES, encoding="utf-8", newline="\n")
     return library, editor_dir, effect_dir
