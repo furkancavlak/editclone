@@ -1,0 +1,25 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.editor-effects/v1",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.editor-effects/v1"},
+  "seen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "title": {"type": "string", "minLength": 1},
+     "source": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+     "start_f": {"type": "integer", "minimum": 0},
+     "end_f": {"type": "integer", "minimum": 1},
+     "effect": {"type": ["string", "null"], "pattern": "^[a-z0-9_-]+$"}
+    },
+    "required": ["title", "source", "start_f", "end_f", "effect"],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": ["schema", "seen"],
+ "additionalProperties": false
+}

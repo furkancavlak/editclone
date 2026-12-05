@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.overrides/v1",
+ "editor": "sample-editor",
+ "note": "Owner preferences layered over the learned records.",
+ "overrides": [
+  {"effect": "word-slam", "params": {"accent": "#FF8800"}, "applies_to": ["p02"], "reason": "owner prefers orange", "quote": "make it orange"}
+ ]
+}

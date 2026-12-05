@@ -1,0 +1,7 @@
+{
+ "schema": "editmetry.apply-plan/v1",
+ "recording": {"path": "recording.mp4", "words": null},
+ "output": {"width": 1080, "height": 1920, "fps": 30},
+ "keep": [{"raw_start_s": 0.0, "raw_end_s": 6.0}],
+ "placements": [{"id": "p01", "effect": "word-slam", "at_f": 10, "at_word": {"w": 0}, "params": {}}]
+}

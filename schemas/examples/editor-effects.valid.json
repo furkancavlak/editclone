@@ -1,0 +1,7 @@
+{
+ "schema": "editmetry.editor-effects/v1",
+ "seen": [
+  {"title": "Word slam on the hook", "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_f": 40, "end_f": 76, "effect": "word-slam"},
+  {"title": "Smoke reveal", "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_f": 120, "end_f": 150, "effect": null}
+ ]
+}

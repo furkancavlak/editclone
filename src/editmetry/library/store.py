@@ -1,8 +1,11 @@
 """Locate, list and validate learned library records."""
 from __future__ import annotations
 
+import ast
 import json
 import os
+import re
+import shutil
 import sys
 from collections import Counter
 from pathlib import Path
@@ -11,6 +14,14 @@ from typing import Any
 from editmetry.schema import errors as schema_errors
 
 
+# Folders of a record that hold the reference's pixels (comparison sheets, evidence frames). They stay on the
+# owner's disk: every check that reads a record skips them and every export leaves them out.
+LOCAL_ONLY = ("evidence", "compare")
+_SKIP_ALWAYS = ("__pycache__",)
+_MEDIA = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif",
+          ".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"}
+_ABSOLUTE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home|mnt|Volumes|media|private)/)")
+WHERE_HEADING = "## Where the editor uses it"
 _STYLE_HEADINGS = (
     "## Summary", "## Rhythm", "## Framing and motion", "## Text and captions",
     "## Sound", "## Structure", "## Signature moves", "## Never does", "## Open questions",
@@ -66,21 +77,69 @@ def _no_path_keys(record_dir: Path) -> list[str]:
         if isinstance(value, dict):
             for key, child in value.items():
                 current = f"{prefix}.{key}" if prefix else str(key)
-                if key == "path":
+                if key == "path" and _looks_like_file(child):
                     found.append(f"{current}: key named path is forbidden in library records")
                 walk(child, current)
         elif isinstance(value, list):
             for index, child in enumerate(value):
                 walk(child, f"{prefix}[{index}]")
+        elif isinstance(value, str) and _ABSOLUTE.match(value):
+            found.append(f"{prefix}: absolute local paths are forbidden in library records")
 
     for json_path in sorted(record_dir.rglob("*.json")):
-        if "evidence" in json_path.parts:
+        if _local_only(json_path.relative_to(record_dir)):
             continue
         try:
             walk(_read_object(json_path), json_path.relative_to(record_dir).as_posix())
         except (OSError, json.JSONDecodeError, ValueError):
             pass
     return found
+
+
+def _looks_like_file(value: object) -> bool:
+    """A "path" that names a file (separator, drive or file extension), not a drawn path such as "staircase upward"."""
+    if not isinstance(value, str):
+        return False
+    return bool(re.search(r"[\\/]|^[A-Za-z]:|\.[A-Za-z0-9]{2,5}$", value.strip()))
+
+
+def _local_only(relative: Path) -> bool:
+    return bool(relative.parts) and (relative.parts[0] in LOCAL_ONLY or any(part in _SKIP_ALWAYS for part in relative.parts))
+
+
+def _stray_media(record_dir: Path, allowed: tuple[str, ...] = ()) -> list[str]:
+    """Pictures and sound belong in evidence/ or compare/ (local only) or in recipe/ (our own drawing)."""
+    found = []
+    for item in sorted(record_dir.iterdir()):
+        if item.is_file() and item.suffix.lower() in _MEDIA and item.name not in allowed:
+            found.append(f"{item.name}: media files belong in evidence/ or compare/ (local only), not in the record")
+    return found
+
+
+def _section_errors(path: Path, heading: str) -> list[str]:
+    name = path.name
+    if not path.is_file():
+        return [f"{name}: file is required"]
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        return [f"{name}: cannot read file: {exc}"]
+    starts = [index for index, line in enumerate(lines) if line.strip() == heading]
+    if not starts:
+        return [f"{name}: section {heading!r} is required"]
+    body = []
+    for line in lines[starts[0] + 1:]:
+        if line.startswith("## "):
+            break
+        body.append(line)
+    if not any(line.strip() for line in body):
+        return [f"{name}: section {heading!r} must say where and on which words the editor uses the effect"]
+    return []
+
+
+def _shelf(record_dir: Path, shelf: str) -> Path | None:
+    base = record_dir.parent.parent / shelf
+    return base if base.is_dir() else None
 
 
 def _style_errors(path: Path) -> list[str]:
@@ -149,6 +208,14 @@ def _editor_record_errors(record_dir: Path) -> list[str]:
             timeline_source = timeline.get("source")
             if not isinstance(timeline_source, dict) or timeline_source.get("sha256") != sha:
                 found.append(f"timeline/{sha[:12]}.json.source.sha256: must match editor source")
+    effects_shelf = _shelf(record_dir, "effects")
+    if isinstance(rule_items, list) and effects_shelf is not None:
+        for rule_index, rule in enumerate(rule_items):
+            element = rule.get("does", {}).get("element") if isinstance(rule, dict) and isinstance(rule.get("does"), dict) else None
+            if isinstance(element, str) and element.startswith("effect:") and not (effects_shelf / element[7:] / "effect.json").is_file():
+                found.append(f"rules.json.rules[{rule_index}].does.element: effect {element[7:]!r} is not in the library")
+    found.extend(_optional_editor_files(record_dir, editor, source_frames, effects_shelf))
+    found.extend(_stray_media(record_dir))
     if isinstance(rule_items, list):
         for rule_index, rule in enumerate(rule_items):
             if not isinstance(rule, dict) or not isinstance(rule.get("evidence"), list):
@@ -165,6 +232,56 @@ def _editor_record_errors(record_dir: Path) -> list[str]:
     return found
 
 
+def _optional_editor_files(record_dir: Path, editor: dict, source_frames: dict[str, int], effects_shelf: Path | None) -> list[str]:
+    found: list[str] = []
+    effects_path = record_dir / "effects.json"
+    if effects_path.is_file():
+        try:
+            seen_doc = _read_object(effects_path)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            return [f"effects.json: cannot read: {exc}"]
+        found.extend(f"effects.json.{problem}" for problem in schema_errors(seen_doc, "editor-effects"))
+        for index, item in enumerate(seen_doc.get("seen", []) if isinstance(seen_doc.get("seen"), list) else []):
+            if not isinstance(item, dict):
+                continue
+            sha, end, effect = item.get("source"), item.get("end_f"), item.get("effect")
+            if sha not in source_frames:
+                found.append(f"effects.json.seen[{index}].source: unknown editor source")
+            elif isinstance(end, int) and end > source_frames[sha]:
+                found.append(f"effects.json.seen[{index}].end_f: exceeds source frames")
+            if isinstance(effect, str) and effects_shelf is not None and not (effects_shelf / effect / "effect.json").is_file():
+                found.append(f"effects.json.seen[{index}].effect: effect {effect!r} is not in the library")
+    overrides_path = record_dir / "overrides.json"
+    if overrides_path.is_file():
+        try:
+            overrides = _read_object(overrides_path)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            return found + [f"overrides.json: cannot read: {exc}"]
+        found.extend(f"overrides.json.{problem}" for problem in schema_errors(overrides, "overrides"))
+        if overrides.get("editor") != editor.get("name"):
+            found.append("overrides.json.editor: must equal editor.json name")
+        for index, item in enumerate(overrides.get("overrides", []) if isinstance(overrides.get("overrides"), list) else []):
+            effect = item.get("effect") if isinstance(item, dict) else None
+            if isinstance(effect, str) and effects_shelf is not None and not (effects_shelf / effect / "effect.json").is_file():
+                found.append(f"overrides.json.overrides[{index}].effect: effect {effect!r} is not in the library")
+    return found
+
+
+def _entry_point_errors(recipe: Path) -> list[str]:
+    native = recipe / "apply.py"
+    if native.is_file():
+        try:
+            tree = ast.parse(native.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError) as exc:
+            return [f"recipe/apply.py: cannot parse: {exc}"]
+        if not any(isinstance(node, ast.FunctionDef) and node.name == "make" for node in tree.body):
+            return ["recipe/apply.py: must define make(ctx, placement)"]
+        return []
+    if (recipe / "build.py").is_file() or (recipe / "build.mjs").is_file():
+        return []
+    return ["recipe: entry point is required (recipe/apply.py with make(ctx, placement), or recipe/build.py)"]
+
+
 def _effect_record_errors(record_dir: Path) -> list[str]:
     effect_path = record_dir / "effect.json"
     if not effect_path.is_file():
@@ -176,13 +293,31 @@ def _effect_record_errors(record_dir: Path) -> list[str]:
     found = [f"effect.json.{problem}" for problem in schema_errors(effect, "effect")]
     if effect.get("name") != record_dir.name:
         found.append("effect.json.name: must equal the record folder name")
-    if effect.get("status") == "accepted":
-        if effect.get("class") == "not_reproducible":
+    status, kind = effect.get("status"), effect.get("class")
+    if status == "accepted":
+        if kind == "not_reproducible":
             found.append("effect.json.class: accepted effects cannot be not_reproducible")
         if not (record_dir / "recipe").is_dir():
             found.append("recipe: accepted effects require a recipe directory")
-    if effect.get("class") == "not_reproducible" and (record_dir / "recipe").exists():
+        else:
+            found.extend(_entry_point_errors(record_dir / "recipe"))
+        preview = record_dir / "preview.mp4"
+        if not preview.is_file() or preview.stat().st_size == 0:
+            found.append("preview.mp4: accepted effects require a preview rendered from the recipe")
+        match_path = record_dir / "match.json"
+        if not match_path.is_file():
+            found.append("match.json: accepted effects require the comparison rounds")
+        else:
+            try:
+                _read_object(match_path)
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                found.append(f"match.json: cannot read: {exc}")
+    if status == "described" and kind != "not_reproducible":
+        found.append("effect.json.status: described is only for not_reproducible effects (others are draft or accepted)")
+    if kind == "not_reproducible" and (record_dir / "recipe").exists():
         found.append("recipe: not_reproducible effects must not have a recipe")
+    found.extend(_section_errors(record_dir / "notes.md", WHERE_HEADING))
+    found.extend(_stray_media(record_dir, allowed=("preview.mp4",)))
     return found
 
 
@@ -199,6 +334,51 @@ def check_record(record_dir: Path) -> list[str]:
     return sorted(set(found))
 
 
+def check_library(library_root: Path) -> list[str]:
+    """Check every editor and effect record of a library; each problem is prefixed with its record."""
+    found: list[str] = []
+    for shelf in ("editors", "effects"):
+        base = Path(library_root) / shelf
+        if not base.is_dir():
+            continue
+        for child in sorted((item for item in base.iterdir() if item.is_dir()), key=lambda item: item.name):
+            found.extend(f"{shelf}/{child.name}: {problem}" for problem in check_record(child))
+    return found
+
+
+def _is_library(path: Path) -> bool:
+    return (path / "editors").is_dir() or (path / "effects").is_dir()
+
+
+def export_record(record_dir: Path, out_dir: Path) -> tuple[Path, list[str]]:
+    """Copy a record for sharing, without evidence/ and compare/ (the reference's pixels) and caches.
+
+    Returns (copy, warnings): a warning names each copied text file that still mentions an absolute local path."""
+    record = Path(record_dir)
+    problems = check_record(record)
+    if problems:
+        raise ValueError(f"record is not valid: {problems[0]}")
+    target = Path(out_dir) / record.name
+    if target.exists():
+        raise ValueError(f"export target already exists: {target}")
+    warnings: list[str] = []
+    for item in sorted(record.rglob("*")):
+        relative = item.relative_to(record)
+        if _local_only(relative) or item.suffix == ".pyc" or not item.is_file():
+            continue
+        destination = target / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(item, destination)
+        if item.suffix.lower() in {".json", ".md", ".py", ".js", ".mjs", ".html", ".css", ".txt"}:
+            try:
+                text = item.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if re.search(r"[A-Za-z]:[\\/]Users[\\/]|/(?:Users|home)/[^/\s]+/", text):
+                warnings.append(f"{relative.as_posix()}: mentions an absolute local path; review before sharing")
+    return target, warnings
+
+
 def main(args: Any) -> int:
     """CLI entry point for ``editmetry library``."""
     library_root = root(getattr(args, "library", None))
@@ -213,13 +393,32 @@ def main(args: Any) -> int:
                 print(f"effect {item['name']}")
         return 0
     record_arg = getattr(args, "record_dir", None)
-    if not record_arg:
-        print("editmetry: library check needs a record folder / library check kayıt klasörü ister", file=sys.stderr)
-        return 2
-    record = Path(record_arg)
+    if args.action == "export":
+        out_arg = getattr(args, "out", None)
+        if not record_arg or not out_arg:
+            print("editmetry: library export needs a record folder and --out / library export kayıt klasörü ve --out ister", file=sys.stderr)
+            return 2
+        if not Path(record_arg).is_dir():
+            print(f"editmetry: record folder does not exist: {record_arg} / kayıt klasörü yok: {record_arg}", file=sys.stderr)
+            return 2
+        try:
+            target, warnings = export_record(Path(record_arg), Path(out_arg))
+        except (OSError, ValueError) as exc:
+            print(f"editmetry: export failed: {exc} / dışa aktarma başarısız: {exc}", file=sys.stderr)
+            return 1
+        for warning in warnings:
+            print(f"warning: {warning}", file=sys.stderr)
+        print(target)
+        return 0
+    record = Path(record_arg) if record_arg else library_root
     if not record.is_dir():
-        print(f"editmetry: record folder does not exist: {record} / kayıt klasörü yok: {record}", file=sys.stderr)
+        print(f"editmetry: record or library folder does not exist: {record} / kayıt ya da kütüphane klasörü yok: {record}", file=sys.stderr)
         return 2
+    if _is_library(record) and not (record / "editor.json").exists() and not (record / "effect.json").exists():
+        problems = check_library(record)
+        for problem in problems:
+            print(problem)
+        return 1 if problems else 0
     problems = check_record(record)
     for problem in problems:
         print(problem)

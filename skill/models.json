@@ -1,0 +1,5 @@
+{
+ "watch": "claude-opus-5-5",
+ "interpret": "claude-opus-5-5",
+ "final": "session"
+}

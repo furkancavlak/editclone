@@ -26,6 +26,9 @@ NAMES = (
     "rules",
     "editor",
     "effect",
+    "editor-effects",
+    "overrides",
+    "apply-plan",
 )
 
 _GATE_IDS = (
@@ -525,6 +528,57 @@ def _effect_errors(obj: object) -> list[str]:
     return found
 
 
+def _editor_effects_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict) or not isinstance(obj.get("seen"), list):
+        return []
+    found: list[str] = []
+    for index, item in enumerate(obj["seen"]):
+        if not isinstance(item, dict):
+            continue
+        start = item.get("start_f")
+        end = item.get("end_f")
+        if isinstance(start, int) and isinstance(end, int) and end <= start:
+            found.append(f"seen[{index}].end_f: must be greater than start_f")
+    return found
+
+
+def _apply_plan_errors(obj: object) -> list[str]:
+    if not isinstance(obj, dict):
+        return []
+    found: list[str] = []
+    keep = obj.get("keep")
+    if isinstance(keep, list):
+        previous_end: float | None = None
+        for index, item in enumerate(keep):
+            if not isinstance(item, dict):
+                continue
+            start = item.get("raw_start_s")
+            end = item.get("raw_end_s")
+            if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+                continue
+            if end <= start:
+                found.append(f"keep[{index}].raw_end_s: must be greater than raw_start_s")
+            if previous_end is not None and start < previous_end - 1e-9:
+                found.append(f"keep[{index}].raw_start_s: kept ranges must be in recording order without overlap")
+            previous_end = end
+    placements = obj.get("placements")
+    if isinstance(placements, list):
+        seen: set[str] = set()
+        for index, item in enumerate(placements):
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("id")
+            if isinstance(item_id, str):
+                if item_id in seen:
+                    found.append(f"placements[{index}].id: must be unique")
+                seen.add(item_id)
+            at_f = item.get("at_f")
+            until_f = item.get("until_f")
+            if isinstance(at_f, int) and isinstance(until_f, int) and until_f <= at_f:
+                found.append(f"placements[{index}].until_f: must be greater than at_f")
+    return found
+
+
 def errors(obj: object, name: str) -> list[str]:
     """Return stable, sorted schema and cross-field validation errors."""
     found = _schema_errors(obj, name)
@@ -550,6 +604,10 @@ def errors(obj: object, name: str) -> list[str]:
         found.extend(_editor_errors(obj))
     elif name == "effect":
         found.extend(_effect_errors(obj))
+    elif name == "editor-effects":
+        found.extend(_editor_effects_errors(obj))
+    elif name == "apply-plan":
+        found.extend(_apply_plan_errors(obj))
     return sorted(set(found))
 
 

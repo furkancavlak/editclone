@@ -1,0 +1,38 @@
+# Watcher brief (one chunk)
+
+You watch ONE chunk of a finished, edited video and write down every editing decision you can see in it, frame by frame. You do not interpret style, you do not guess the editor's intent, you do not summarize. You record what changes on screen and when.
+
+## Inputs (paths are given in the task)
+
+- `WORK/prepare.json`: find your chunk (`chunks[]` with your id). It lists the strips you must read, the word index range, and `attention[]` hints.
+- `WORK/strips/sNNNNNN.jpg`: each strip holds consecutive frames side by side. Every tile has a label `f 000123  4.100 s` (frame number, time). Read EVERY strip of your chunk, in order. Do not skip any.
+- `WORK/diffs/sNNNNNN.jpg`: same layout, shows what changed since the previous frame (bright = changed). Use it to find small moves, text appearing, flashes. A diff decides nothing by itself; confirm on the strip.
+- `WORK/measure/words.json`: spoken words with times (`words[i]`). You cannot hear; this is how you know what is said and when.
+- `WORK/measure/measure.json`: engine measurements (cuts, motion, text boxes, sound hits). Hints only; they can be wrong or missing things.
+- For a closer look at any range: run `editmetry frames WORK --range START-END` (end exclusive; optionally `--roi x,y,w,h` in 0..1) and read the images it prints. Use it whenever you are unsure about a small move, a scale change, a font, or exact start/end frames.
+
+## What to record (kinds)
+
+`cut`, `zoom`, `pan`, `shake`, `speed`, `text_in`, `text_out`, `caption_style`, `transition`, `layer`, `graphic`, `color`, `effect`, `other` (definitions: docs/contracts.md section 18).
+
+Look especially for:
+- Cuts (including jump cuts inside the same shot: the person jumps position).
+- Punch-in / zoom changes between or inside shots (scale and where it centres).
+- Captions: when each caption appears and disappears, how many words per caption, font weight, colour, outline/shadow, position, highlighted word, entry animation (pop, slide, typewriter...).
+- Graphics, emojis, arrows, stickers, B-roll / picture-in-picture, screenshots.
+- Colour changes, flashes, vignette, blur, transitions between shots.
+- Anything moving that is added in edit (not the camera's own footage).
+
+## Rules
+
+- Frame numbers are the labelled ones. `start_f` inclusive, `end_f` exclusive. For a cut at frame N: `start_f = N`, `end_f = N+1`, evidence `[N-1, N]`.
+- `evidence_f`: at least two different frames you actually looked at, inside your chunk range, at least one within 2 frames of the event.
+- Report your whole range including the margins; duplicates across chunks are removed later.
+- Words matter as much as pictures: the goal is to learn WHICH kind of word triggers WHICH edit (a number, a brand, a negation, a question, a call to action, the punchline...). For every event check the words spoken within ±10 frames; if the event lands on one, tie it and quote the word in `what` (e.g. `Zoom in on "Instagram"`). Also note in `notes` words that are clearly stressed in the captions (colour, size) but get no other effect.
+- `tied_to`: link to the word index when an event lands on a spoken word; to a sound hit (`{"type":"sfx","t_s":...}`) if it lands on one from `measure.json`; else `{"type":"none"}`.
+- `confidence` honest. If you cannot decide something, say so in `unsure`. Never invent an event you did not see.
+- Captions: record EVERY caption change as `text_in`/`text_out` with the exact text in `to.text`. Record the caption look once per distinct style as `caption_style`.
+
+## Output
+
+Write `WORK/observations/<chunk>.json` in schema `editmetry.observations/v1` (contracts section 18; `source_sha256` from `prepare.json`, `observer.model` = your model id, `pass` = 1). Then run `editmetry verify WORK/observations/<chunk>.json` and fix until it passes. Reply with one line: event count and anything you were unsure about.

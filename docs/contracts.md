@@ -63,7 +63,9 @@ The model (or the rule-based planner) chooses words and meanings. The engine com
 | `frames <DIR> --range A-B [--roi x,y,w,h] [--width N]` | `editmetry.learn.frames` | work folder | full-size frames under `DIR/zoom/`, paths on stdout |
 | `collate <DIR> [--out FILE]` | `editmetry.learn.collate` | `DIR/observations/c*.json`, measure | `DIR/learned-timeline.json` (section 19) |
 | `verify <file or record dir> [--prepare DIR]` | `editmetry.learn.verify` | any learning file or library record | error list on stdout; exit 0 valid, 1 invalid |
-| `library list [--json]` · `library check <record dir>` | `editmetry.library.store` | library (section 20) | listing or error list |
+| `library list [--json]` · `library check [<record dir or library>]` · `library export <record dir> --out DIR` | `editmetry.library.store` | library (section 20) | listing; error list (no folder = the whole library); a shareable copy without `evidence/` and `compare/` |
+| `apply <apply-plan.json> --out DIR [--library PATH] [--draft]` | `editmetry.apply.compose` | apply plan, recording, library | `DIR/final.mp4`, `DIR/apply-log.json`, `DIR/work/` (section 23) |
+| `sbs <A> <B> --out FILE [--labels A,B] [--diff] [--range A-B] [--font FILE]` | `editmetry.apply.sbs` | two videos | side-by-side video with labels and frame numbers (section 23) |
 
 Every learning command accepts `--library PATH` where it touches the library.
 
@@ -306,7 +308,7 @@ recording ── measure ──▶ plan (agent reading rules.json and style.md, 
 - **No frame is dropped.** Everything a watcher is given contains every frame of its range. Measurements point at places worth a closer look; they never remove frames.
 - The engine never calls a model. Agents read images and JSON the engine wrote, and write JSON the engine verifies.
 - Frame numbers in all learning files are frames of the reference (section 2: constant frame rate at the nominal fps, 0-based, `end_f` exclusive).
-- Nothing of the reference (pixels, sound, music, fonts) is stored in a library record that can be shared. Records hold descriptions, rules and our own re-drawn recipes. Evidence images stay in `evidence/` on the user's disk and are skipped by any export.
+- Nothing of the reference (pixels, sound, music, fonts) is stored in a library record that can be shared. Records hold descriptions, rules and our own re-drawn recipes. Evidence images stay in `evidence/` and comparison sheets in `compare/` on the user's disk; both hold the reference's pixels and are skipped by every check that reads a record and by every export (`library export`, and any future share path).
 - A watcher cannot hear. Sound reaches agents as words, sound-hit times and strengths, and music ranges from `measure.json`. Which track or which sound file was used cannot be learned; where sound sits and how strong it is can.
 
 ## 17. Work folder (`editmetry.prepare/v1`)
@@ -421,13 +423,15 @@ library/
     rules.json             editmetry.rules/v1
     timeline/<sha256 first 12>.json    learned timeline of each reference
     effects.json           {"schema": "editmetry.editor-effects/v1", "seen": [{"title", "source", "start_f", "end_f", "effect": "<name>" | null}]}  (optional)
+    overrides.json         editmetry.overrides/v1: the owner's preferences over learned effects (optional, section 23)
     evidence/              images, local only
   effects/<name>/
     effect.json            editmetry.effect/v1
     recipe/                our own re-drawing (section 21)
     preview.mp4            rendered from the recipe, never the reference's picture
     match.json             comparison rounds and what still differs
-    notes.md
+    notes.md               must have a "## Where the editor uses it" section (every instance, the trigger, where it held but was not used)
+    compare/               side-by-side sheets and video reference | ours, local only
     evidence/              images, local only
 ```
 
@@ -478,6 +482,13 @@ library/
 - `otherwise` is always `"nothing"`: where the condition cannot be seen, the rule is not applied. `limits` caps repetition. `support.opportunities` counts how often the condition held, `times` how often the editor then did it.
 - `evidence` ranges must lie inside the named source's frame count (checked against `timeline/`).
 
+**What `library check` and `verify <record dir>` enforce** (each failure is one line naming the file):
+
+- Editor: `editor.json`, `rules.json`, `style.md` and `timeline/<sha12>.json` for every source; names agree; `counts` equal the statuses in `rules.json`; evidence ranges fit the source; optional `effects.json` and `overrides.json` match their schemas, name only known sources and effects that exist on the Effects shelf; a rule `effect:<name>` must exist on the Effects shelf.
+- Effect: `effect.json` schema and cross-field rules; `notes.md` with a non-empty `## Where the editor uses it` section; `described` only for `not_reproducible` and the other way round; `general` only with all six tests passed; `accepted` needs `recipe/` with an entry point (`recipe/apply.py` defining `make`, or `recipe/build.py`), a non-empty `preview.mp4` and `match.json`; a `not_reproducible` record has no `recipe/`.
+- Both: no JSON key `path` whose value names a file, no absolute local path in any JSON string, no picture or sound file in the record's top folder (they belong in `evidence/` or `compare/`; `preview.mp4` of an effect is our own drawing). `evidence/` and `compare/` are not read.
+- `library export` copies a valid record without `evidence/`, `compare/` and caches, and warns about every copied text file that still mentions an absolute local path (a recipe's default tool path, for example).
+
 **style.md** has these headings, in this order, each with at least one sentence: `## Summary`, `## Rhythm`, `## Framing and motion`, `## Text and captions`, `## Sound`, `## Structure`, `## Signature moves`, `## Never does`, `## Open questions`. It names no real person or channel. It may be written in any language; the headings stay in English.
 
 ## 21. Effects (`editmetry.effect/v1`)
@@ -512,3 +523,52 @@ library/
 - **Watching** a chunk (seeing and recording): Sonnet, if it catches as much as Opus on the probe video (a synthetic video with known 1, 2, 4 and 8 pixel moves, soft shadows and small text changes); otherwise Opus.
 - **Interpreting** (whole-video structure, collated timeline to rules, effect analysis, writing and comparing recipes, planning an edit, reviewing the output): Opus.
 - **Final wording** of `style.md`, `rules.json` and an effect's description: the session's main model (the strongest one the user has).
+
+The skill reads the model of each role from `skill/models.json` (`{"watch", "interpret", "final"}`; `"session"` = the main conversation does it itself). No model name is written in engine code.
+
+## 23. Apply (`editmetry.apply-plan/v1`)
+
+`apply` renders the user's recording with learned effects placed on it. The plan is written by the planner agent (`skill/references/apply-planner.md`) from the editor's rules and the effects' "Where" sections; the engine resolves, checks and renders it. Where no rule's condition is seen, nothing is placed.
+
+```json
+{
+  "schema": "editmetry.apply-plan/v1",
+  "recording": {"path": "/abs/or/relative/recording.mov", "words": "rec/words.json"},
+  "output": {"width": 1080, "height": 1920, "fps": 30, "loudness_lufs": -14.0},
+  "keep": [{"raw_start_s": 0.0, "raw_end_s": 17.066667}, {"raw_start_s": 17.166667, "raw_end_s": 29.233333, "note": "0.1 s removed"}],
+  "library": null, "editor": "our-reels-editor", "overrides": null,
+  "allow": {"draft": false, "this_clip_only": false},
+  "placements": [
+    {"id": "leak-51", "effect": "warm-light-leak", "at_f": 51, "params": {}, "options": {"flat_after_scale": true}, "rule": "r01"},
+    {"id": "push-1", "effect": "settle-out-entry", "at_word": {"w": 26, "text": "zorunda"}, "until_f": 437, "params": {"direction": "in"}, "rule": "r03"},
+    {"id": "page-b", "effect": "path-metaphor-page", "at_f": 512, "until_f": 649, "params": {},
+     "set": {"phrases.0.at_s": {"$word": 42}, "camera.punch.at_s": {"$word": 46}}, "rule": "r07"}
+  ]
+}
+```
+
+- Paths in a plan are absolute or relative to the plan file. A plan is a local file; it is never shared.
+- **Time map.** `keep` lists the kept ranges of the recording in recording order (no overlap, no reordering in v1). Range k contributes `round((raw_end_s - raw_start_s) * fps)` output frames; the ranges tile the output from frame 0. Output frame f of range k shows recording time `raw_start_s + (f - out_start_f) / fps`, taken by **sample and hold**: the recording frame on screen at that instant (`floor(t * recording_fps + 1e-6)`), never a blend. `output.frames` (optional) trims the end. The picture is scaled to cover the output size and centre-cropped. Sound is the same ranges joined with hard splices; `loudness_lufs` (default −14) normalizes it in two passes, `null` keeps the recording's level.
+- **Words** are the recording's `words.json` moved onto the output timeline (cut words dropped, a word cut in half keeps its kept part, `i` stays the recording index). They are handed to recipes as `ctx.words` and written to `apply-log.json`.
+- **Placements.** `at_f` (output frame) or `at_word` (`{w, edge, text?, offset_f?}`: the word's start or end on the output timeline, `round(t * fps) + offset_f`; `text` is checked like an anchor; a word in removed material is an error). `until_f` / `until_word` optional: for a transform it holds the end state until then and never runs past it; for an overlay or a page it is the end of the effect. `params` are the recipe's parameters (merged over the recipe's defaults by the recipe itself); `set` assigns dotted paths (`"phrases.0.at_s"`) in the merged parameters before timing is resolved; any `{"$word": i, "edge"?}` inside `params` or `set` becomes that word's output time in seconds. `options` are adapter options. `rule` names the rule in `rules.json` the placement follows.
+- **Effects** are looked up in `library/effects/<name>/`. `described` and `not_reproducible` effects cannot be applied; a `draft` or a `this_clip_only` effect only when `allow` says so.
+- **Owner overrides** (`editmetry.overrides/v1`): the plan's `overrides` file, else `library/editors/<editor>/overrides.json` when it exists. Each entry `{effect, params, set?, applies_to?, reason?, ...}` applies to placements of that effect (`applies_to`, when given, lists placement ids or `params.direction` values) and is deep-merged **on top of** the placement's `params` (`set` entries too). The learned effect record is never edited for taste.
+- **Layer order.** Each output frame starts as the recording frame and passes the active renderers stage by stage: `source` (replaces the picture; may use it, e.g. inside a card), `overlay` (captions, graphics), `transform` (scale, move, blur of the whole picture), `transition` (sees the finished picture). Plan order decides inside a stage. Hence **captions are burnt in before transforms** and move with the picture. Two `source` or two `transform` placements may not overlap.
+
+**Recipe interface.** One factory per effect: `make(ctx, placement) -> renderer`, from `recipe/apply.py` in the record when present, else from an engine adapter (`editmetry.apply.adapters`, for records written before this interface: they call the record's `recipe/build.py` functions unchanged).
+
+```python
+ctx: ApplyContext        # width, height, fps, frames, work_dir, words (output timeline), size "WxH",
+                         # hyperframes() -> CLI path, layer_dir(effect, *key) -> (folder, done), layer_done(folder), fresh(folder)
+placement: dict          # id, effect, at_f, until_f | None, params, set, options, record_dir, rule, overrides
+renderer.stage: str      # "source" | "overlay" | "transform" | "transition"
+renderer.start_f, renderer.end_f   # output frames it touches, end exclusive, inside the output
+renderer.prepare() -> None         # render once (HyperFrames layers ...), cached in ctx.layer_dir() by content
+renderer.frame(f, picture) -> picture   # H x W x 3 uint8 RGB in, same out
+```
+
+Adapter options: `warm-light-leak` `flat_after_scale` (the incoming shot keeps scale 1.0; use it when a transform drives the zoom or the incoming picture is a page). A changed recipe that no longer offers the functions an adapter calls is an error naming them.
+
+**apply-log.json** (`editmetry.apply-log/v1`): `plan_sha256`, `recording` (fps, size, audio), `output`, `time_map` (`raw_start_s`, `raw_end_s`, `out_start_f`, `out_end_f`), `placements` (`id`, `effect`, `stage`, `start_f`, `end_f`, `entry`, `rule`, `overrides`), `words`, `frames` (`f`, `raw_f`, `layers` in drawing order), `wall_s`.
+
+**sbs** puts A and B side by side at B's height and frame rate (A scaled with Lanczos, aspect kept), each with a label row: its name and the frame number. `--diff` adds a third panel, the absolute difference ×4. `--range A-B` keeps frames A..B-1 (numbers stay absolute). Sound is B's. It is the tool an owner judges a re-drawing or an applied edit with.

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
-from editmetry.library.store import check_record, editors, effects, main, root
+from editmetry.library.store import check_library, check_record, editors, effects, export_record, main, root
 from editmetry.learn.verify import verify
 
 from learn_library_helpers import SHA, STYLE, example, make_library
@@ -136,7 +137,7 @@ def test_effect_general_requires_all_six_passed(tmp_path: Path):
 
 def test_accepted_effect_requires_recipe(tmp_path: Path):
     _library, _editor_dir, effect_dir = make_library(tmp_path)
-    (effect_dir / "recipe").rmdir()
+    shutil.rmtree(effect_dir / "recipe")
     assert "recipe: accepted effects require a recipe directory" in check_record(effect_dir)
 
 
@@ -165,8 +166,12 @@ def test_not_reproducible_effect_has_no_recipe(tmp_path: Path):
     effect = _load(path)
     effect["class"] = "not_reproducible"
     effect["status"] = "described"
+    effect["generalization"]["verdict"] = "this_clip_only"
     _save(path, effect)
     assert "recipe: not_reproducible effects must not have a recipe" in check_record(effect_dir)
+    shutil.rmtree(effect_dir / "recipe")
+    (effect_dir / "preview.mp4").unlink()
+    assert check_record(effect_dir) == []
 
 
 def test_effect_defaults_validate_against_params(tmp_path: Path):
@@ -198,5 +203,114 @@ def test_library_check_cli_exit_codes(tmp_path: Path):
     rules["editor"] = "wrong"
     _save(rules_path, rules)
     assert main(valid) == 1
-    missing = type("Args", (), {"action": "check", "library": None, "json": False, "record_dir": None})()
+    missing = type("Args", (), {"action": "check", "library": str(tmp_path / "nowhere"), "json": False, "record_dir": None})()
     assert main(missing) == 2
+
+
+def test_effect_needs_where_section(tmp_path: Path):
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    (effect_dir / "notes.md").write_text("# Word slam\n\n## What the editor does\nThree words.\n", encoding="utf-8")
+    assert "notes.md: section '## Where the editor uses it' is required" in check_record(effect_dir)
+    (effect_dir / "notes.md").write_text("## Where the editor uses it\n\n## Next\ntext\n", encoding="utf-8")
+    assert any("must say where" in line for line in check_record(effect_dir))
+    (effect_dir / "notes.md").unlink()
+    assert "notes.md: file is required" in check_record(effect_dir)
+
+
+@pytest.mark.parametrize("missing", ["preview.mp4", "match.json", "recipe/build.py"])
+def test_accepted_effect_needs_preview_match_and_entry_point(tmp_path: Path, missing: str):
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    (effect_dir / missing).unlink()
+    assert any(line.startswith(missing.split("/")[0]) for line in check_record(effect_dir))
+
+
+def test_native_entry_point_must_define_make(tmp_path: Path):
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    (effect_dir / "recipe" / "apply.py").write_text("def build():\n    return None\n", encoding="utf-8")
+    assert "recipe/apply.py: must define make(ctx, placement)" in check_record(effect_dir)
+    (effect_dir / "recipe" / "apply.py").write_text("def make(ctx, placement):\n    return None\n", encoding="utf-8")
+    assert check_record(effect_dir) == []
+
+
+def test_described_is_only_for_not_reproducible(tmp_path: Path):
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    path = effect_dir / "effect.json"
+    effect = _load(path)
+    effect["status"] = "described"
+    _save(path, effect)
+    assert any("described is only for not_reproducible" in line for line in check_record(effect_dir))
+
+
+def test_reference_media_must_stay_in_local_folders(tmp_path: Path):
+    _library, editor_dir, effect_dir = make_library(tmp_path)
+    (effect_dir / "frame-0051.jpg").write_bytes(b"jpg")
+    assert any(line.startswith("frame-0051.jpg: media files belong") for line in check_record(effect_dir))
+    (effect_dir / "frame-0051.jpg").unlink()
+    for folder in ("evidence", "compare"):
+        (effect_dir / folder).mkdir()
+        (effect_dir / folder / "sheet.jpg").write_bytes(b"jpg")
+        (effect_dir / folder / "notes.json").write_text('{"path": "C:/Users/someone/reference.mp4"}', encoding="utf-8")
+    assert check_record(effect_dir) == []
+
+
+def test_absolute_paths_and_file_paths_are_refused_but_drawn_paths_are_fine(tmp_path: Path):
+    _library, editor_dir, effect_dir = make_library(tmp_path)
+    match_path = effect_dir / "match.json"
+    _save(match_path, {"rounds": 3, "reference": "C:/Users/someone/clip.mp4"})
+    assert "match.json.reference: absolute local paths are forbidden in library records" in check_record(effect_dir)
+    _save(match_path, {"rounds": 3, "to": {"path": "staircase upward"}})
+    assert check_record(effect_dir) == []
+    _save(match_path, {"rounds": 3, "to": {"path": "clips/ref.mp4"}})
+    assert any("key named path is forbidden" in line for line in check_record(effect_dir))
+
+
+def test_editor_optional_files_and_effect_references(tmp_path: Path):
+    library, editor_dir, effect_dir = make_library(tmp_path)
+    seen = example("editor-effects")
+    seen["seen"][0]["effect"] = "word-slam"
+    _save(editor_dir / "effects.json", seen)
+    _save(editor_dir / "overrides.json", {"schema": "editmetry.overrides/v1", "editor": "sample-editor",
+                                          "overrides": [{"effect": "word-slam", "params": {"accent": "#FFFFFF"}}]})
+    rules = _load(editor_dir / "rules.json")
+    rules["rules"][0]["does"]["element"] = "effect:word-slam"
+    _save(editor_dir / "rules.json", rules)
+    assert check_record(editor_dir) == []
+    assert check_library(library) == []
+    seen["seen"][0]["effect"] = "smoke-reveal"
+    seen["seen"][0]["end_f"] = 999
+    _save(editor_dir / "effects.json", seen)
+    rules["rules"][0]["does"]["element"] = "effect:missing-one"
+    _save(editor_dir / "rules.json", rules)
+    _save(editor_dir / "overrides.json", {"schema": "editmetry.overrides/v1", "editor": "other", "overrides": []})
+    problems = check_record(editor_dir)
+    assert "effects.json.seen[0].effect: effect 'smoke-reveal' is not in the library" in problems
+    assert "effects.json.seen[0].end_f: exceeds source frames" in problems
+    assert "rules.json.rules[0].does.element: effect 'missing-one' is not in the library" in problems
+    assert "overrides.json.editor: must equal editor.json name" in problems
+    assert any(line.startswith("editors/sample-editor: ") for line in check_library(library))
+
+
+def test_whole_library_check_from_cli(tmp_path: Path, capsys):
+    library, _editor_dir, effect_dir = make_library(tmp_path)
+    args = type("Args", (), {"action": "check", "library": str(library), "json": False, "record_dir": None})()
+    assert main(args) == 0
+    (effect_dir / "preview.mp4").unlink()
+    assert main(args) == 1
+    assert "effects/word-slam: preview.mp4" in capsys.readouterr().out
+
+
+def test_export_leaves_out_evidence_and_compare(tmp_path: Path):
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    for folder in ("evidence", "compare", "recipe/__pycache__"):
+        (effect_dir / folder).mkdir(parents=True)
+        (effect_dir / folder / "frame.jpg").write_bytes(b"reference pixels")
+    (effect_dir / "recipe" / "build.py").write_text('HF = r"C:/Users/someone/tools/hf.mjs"\n', encoding="utf-8")
+    target, warnings = export_record(effect_dir, tmp_path / "share")
+    files = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
+    assert files == ["effect.json", "match.json", "notes.md", "preview.mp4", "recipe/build.py"]
+    assert warnings == ["recipe/build.py: mentions an absolute local path; review before sharing"]
+    with pytest.raises(ValueError, match="already exists"):
+        export_record(effect_dir, tmp_path / "share")
+    (effect_dir / "notes.md").unlink()
+    with pytest.raises(ValueError, match="not valid"):
+        export_record(effect_dir, tmp_path / "share2")

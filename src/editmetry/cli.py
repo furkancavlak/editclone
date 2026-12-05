@@ -32,6 +32,9 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "collate": ("editmetry.learn.collate", "main"),
     "verify": ("editmetry.learn.verify", "main"),
     "library": ("editmetry.library.store", "main"),
+    # apply learned effects (docs/contracts.md, section 23)
+    "apply": ("editmetry.apply.compose", "main"),
+    "sbs": ("editmetry.apply.sbs", "main"),
 }
 
 
@@ -107,11 +110,27 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("path")
     s.add_argument("--prepare", default=None, metavar="DIR", help="work folder the file belongs to")
 
-    s = sub.add_parser("library", help="list or check what has been learned")
-    s.add_argument("action", choices=["list", "check"])
-    s.add_argument("record_dir", nargs="?", default=None, help="record folder (for check)")
+    s = sub.add_parser("library", help="list, check or export what has been learned")
+    s.add_argument("action", choices=["list", "check", "export"])
+    s.add_argument("record_dir", nargs="?", default=None, help="record folder (check: omit to check the whole library; export: required)")
     s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: EDITMETRY_LIBRARY or ~/editmetry-library)")
     s.add_argument("--json", action="store_true", help="print the listing as JSON")
+    s.add_argument("--out", default=None, metavar="DIR", help="export: folder that receives the shareable copy of the record")
+
+    s = sub.add_parser("apply", help="render an apply plan: the recording, cut by its time map, with learned effects placed on it")
+    s.add_argument("plan_json")
+    s.add_argument("--out", required=True, metavar="DIR", help="folder that receives final.mp4 and apply-log.json")
+    s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: the plan's library, EDITMETRY_LIBRARY or ~/editmetry-library)")
+    s.add_argument("--draft", action="store_true", help="faster, lower quality encode")
+
+    s = sub.add_parser("sbs", help="two videos side by side with labels and frame numbers (optional difference panel)")
+    s.add_argument("a", help="left video (e.g. the reference)")
+    s.add_argument("b", help="right video (e.g. ours); its height, frame rate and sound are used")
+    s.add_argument("--out", required=True, metavar="FILE")
+    s.add_argument("--labels", default=None, metavar="A,B", help="panel names (default: file names)")
+    s.add_argument("--diff", action="store_true", help="add a third panel: absolute difference x4")
+    s.add_argument("--range", default=None, metavar="A-B", help="only frames A..B-1")
+    s.add_argument("--font", default=None, metavar="FILE", help="label font file (default: a system font)")
     return p
 
 
