@@ -1023,7 +1023,6 @@ def main(argv: list[str] | None = None) -> int:
         print("SETUP: NEEDS THE USER (%.0f s)" % took)
         return 2
     if cfg["ready"]:
-        print("EditClone · Furkan Cavlak · youtube.com/@furkancavlak")
         print("SETUP: READY (%.0f s)  environment %s" % (took, home()))
         return 0
     print("SETUP: NOT READY (%.0f s): see the MISSING lines above; full log %s" % (took, home() / "setup.log"))

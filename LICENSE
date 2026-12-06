@@ -1,7 +1,6 @@
-EditClone License
-(MIT License with an attribution condition)
+MIT License
 
-Copyright (c) 2026 Furkan Cavlak ve katkıcılar
+Copyright (c) 2026 Furkan Cavlak
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -10,17 +9,8 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-1. The above copyright notice and this permission notice shall be included in
-   all copies or substantial portions of the Software.
-
-2. Attribution. You may not present the Software, or any renamed or modified
-   version of it, as a system that you created yourself. Whenever you publicly
-   present, promote or redistribute the Software or a work based on it (for
-   example in a video, a post, a download page or a repository), you must
-   clearly credit the source in that same place:
-
-       EditClone, Furkan Cavlak
-       https://github.com/furkancavlak/editclone
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -29,26 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-
-Türkçe açıklama (yukarıdaki metnin özetidir; anlaşmazlıkta İngilizce metin geçerlidir)
-
-Serbest olanlar:
-- Kullanmak, kodu almak, değiştirmek, geliştirmek, üstüne kendi işini yapmak.
-- Değiştirdiğin sürümü başkalarına vermek.
-
-Yasak olan:
-- Bu sistemi ya da adını değiştirdiğin bir sürümünü kendin yapmış gibi sunmak.
-
-Şart:
-- Videoda, gönderide, indirme sayfasında ya da depoda bu sistemi (ya da ondan
-  türeyen bir işi) tanıtırken, paylaşırken kaynağı aynı yerde açıkça yaz:
-  EditClone, Furkan Cavlak
-  https://github.com/furkancavlak/editclone
-
-Not: 06.12.2026 tarihinden önce yayınlanan sürümler düz MIT lisansıyla
-dağıtılmıştır. Atıf şartı bu tarihten sonraki sürümler için geçerlidir.
-
-Bu lisans yalnız bu deponun kendi kodunu ve içeriklerini kapsar. Depoyla
-birlikte gelen üçüncü taraf parçalar kendi lisanslarıyla dağıtılır.
