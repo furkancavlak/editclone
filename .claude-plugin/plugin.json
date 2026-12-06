@@ -1,0 +1,9 @@
+{
+  "name": "editmetry",
+  "description": "Learn how a video editor edits from their finished videos, then edit your own raw recording the same way. Sets itself up on first use.",
+  "author": { "name": "furkancavlak" },
+  "repository": "https://github.com/furkancavlak/editmetry",
+  "license": "MIT",
+  "keywords": ["video", "editing", "shorts", "reels", "style"],
+  "skills": "./skill"
+}

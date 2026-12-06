@@ -1,0 +1,81 @@
+"""The launcher behind bin/editmetry and bin/editmetry.cmd: every engine command goes through here, on every OS.
+
+    editmetry setup [...]     set up this computer (scripts/bootstrap.py); safe to run again
+    editmetry where           where the environment, config, library and log are; is the setup current?
+    editmetry <command> ...   the engine (`editmetry doctor`, `editmetry prepare ...`, ...)
+
+Before an engine command it checks, cheaply, that the setup matches this plugin folder. After a plugin update
+(new folder) it re-runs the setup, which then only re-links the engine and HyperFrames (seconds to a minute).
+On a computer that was never set up it does not start a long install inside a command: it exits 3 and says
+to run `editmetry setup` first.
+
+Runs under any Python 3.10+; when that is not the environment's Python it hands over to it.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bootstrap as B  # noqa: E402
+import product as P  # noqa: E402
+
+NOT_SET_UP = 3
+
+
+def _in_venv() -> bool:
+    try:
+        return Path(sys.prefix).resolve() == B.venv_dir().resolve()
+    except OSError:
+        return False
+
+
+def _engine(argv: list[str]) -> int:
+    cfg = B.load_config()
+    for k, v in (cfg.get("env") or {}).items():
+        os.environ.setdefault(k, v)      # what the user set themselves always wins
+    for k in ("PYTHONUTF8", "PYTHONIOENCODING"):
+        os.environ.setdefault(k, "utf-8" if k == "PYTHONIOENCODING" else "1")
+    node = os.environ.get(P.env("NODE"))
+    if node:                             # HyperFrames starts `node`/`npx` by name in places
+        os.environ["PATH"] = str(Path(node).parent) + os.pathsep + os.environ.get("PATH", "")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except (AttributeError, ValueError):
+        pass
+    sys.path.insert(0, str(B.ROOT / "src"))
+    from importlib import import_module
+
+    cli = import_module(P.PACKAGE + ".cli")
+    return int(cli.main(argv) or 0)
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[0] if argv else ""
+    if cmd == "setup":
+        return B.main(argv[1:])
+    if cmd == "where":
+        return B.main(["--check"])
+    if not B.venv_python().is_file():
+        print("%s is not set up on this computer yet. Run `%s setup` first (one time; it downloads about 3-4 GB and "
+              "takes 10-30 minutes; run it in the background)." % (P.DISPLAY, P.PACKAGE), file=sys.stderr)
+        return NOT_SET_UP
+    if not B.is_installed():
+        print("[%s] the plugin changed since the last setup; updating the environment first" % P.PACKAGE, file=sys.stderr)
+        rc = B.main([]) if _in_venv() else subprocess.call([str(B.venv_python()), str(HERE / "bootstrap.py")],
+                                                           env=B.child_env())
+        if rc not in (0,):
+            print("[%s] setup did not finish (exit %d); run `%s setup` and read its last lines" % (P.PACKAGE, rc, P.PACKAGE),
+                  file=sys.stderr)
+            return rc
+    if not _in_venv():
+        return subprocess.call([str(B.venv_python()), str(Path(__file__).resolve())] + argv, env=B.child_env())
+    return _engine(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

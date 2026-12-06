@@ -1,0 +1,23 @@
+#!/bin/sh
+# Launcher of the editmetry engine (macOS, Linux, Git Bash on Windows). Claude Code puts this folder on the
+# Bash tool's PATH while the plugin is enabled, so `editmetry doctor` works as a bare command.
+# All logic is in scripts/launch.py; this file only finds a Python to run it with.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+launch="$here/../scripts/launch.py"
+data="${EDITMETRY_HOME:-$HOME/.editmetry}"
+for py in "$data/venv/Scripts/python.exe" "$data/venv/bin/python"; do
+  if [ -x "$py" ]; then exec "$py" "$launch" "$@"; fi
+done
+# no environment yet: any Python 3.10+ runs the launcher, which sets the environment up
+for cand in "py -3.12" "py -3" python3.12 python3.13 python3 python; do
+  if $cand -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+    exec $cand "$launch" "$@"
+  fi
+done
+echo "editmetry needs Python 3.10 or newer to set itself up, and none was found." >&2
+case "$(uname -s 2>/dev/null)" in
+  Darwin) echo "ASK THE USER TO RUN: brew install python@3.12   (Homebrew: https://brew.sh)" >&2 ;;
+  MINGW*|MSYS*|CYGWIN*) echo "ASK THE USER TO RUN: winget install -e --id Python.Python.3.12 --scope user" >&2 ;;
+  *) echo "ASK THE USER TO RUN: sudo apt-get install -y python3.12 python3.12-venv" >&2 ;;
+esac
+exit 2
