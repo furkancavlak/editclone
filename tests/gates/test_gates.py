@@ -134,23 +134,56 @@ class FakeOCR:
 
 
 def test_text_gate_scales_by_the_shorter_side_and_phone_width() -> None:
-    img = np.zeros((1920, 1080, 3), np.uint8)         # vertical reel
+    img = np.zeros((1920, 1080, 3), np.uint8)         # vertical reel; a flat frame has no ink, so the box height is used
     ocr = FakeOCR([(100, 200, 900, 300, "big heading"),           # 100 px: readable at 360 wide (33 px)
                    (100, 900, 600, 960, "caption line"),          # 60 px: >= 48 (shorter side 1080) but 20 px on the phone: readable
-                   (100, 1300, 500, 1320, "tiny grey description"),  # 20 px: 6.7 px on the phone, below 48: information only
-                   (100, 1500, 900, 1550, "medium text not readable")])   # 50 px >= 48, missing from the phone pass below
+                   (100, 1300, 500, 1320, "tiny grey description"),  # 20 px < 30 px at 1080: too small, fails
+                   (100, 1500, 900, 1550, "medium text not readable"),   # 50 px >= 48, missing from the phone pass below
+                   (100, 1700, 900, 1740, "grey menu label")])    # 40 px: big enough, below 48 and gone at phone width: information
     ocr.full_w = 1080
     real = ocr.readtext
 
     def readtext(im):
         res = real(im)
-        return [r for r in res if im.shape[1] == 1080 or r[1] != "medium text not readable"]
+        return [r for r in res if im.shape[1] == 1080 or r[1] not in ("medium text not readable", "grey menu label")]
     ocr.readtext = readtext
     readable, unreadable, small = KT.inspect_frame(img, ocr, lang="en")
     assert [i["text"] for i in readable] == ["big heading", "caption line"]
-    assert [i["text"] for i in small] == ["tiny grey description"]
+    assert [i["text"] for i in small] == ["grey menu label"]
+    assert [i["text"] for i in unreadable] == ["tiny grey description", "medium text not readable"]
+    assert unreadable[0]["why"].startswith("too small: 20 px")
+    assert unreadable[1]["phone_height_px"] == pytest.approx(50 / 3, abs=0.1)     # 1080 -> 360 wide = factor 3
+    # the same frame inside a placement marked decorative: the small text is information, not a failure
+    _r, unreadable, small = KT.inspect_frame(img, ocr, lang="en", decorative=True)
     assert [i["text"] for i in unreadable] == ["medium text not readable"]
-    assert unreadable[0]["phone_height_px"] == pytest.approx(50 / 3, abs=0.1)     # 1080 -> 360 wide = factor 3
+    assert "tiny grey description" in [i["text"] for i in small]
+
+
+def test_text_size_is_the_ink_not_the_padded_box() -> None:
+    """a grey 22 px line inside a 38 px OCR box (as in a real reel) fails at 1080 wide; a 44 px line passes"""
+    import cv2
+    img = np.full((1920, 1080, 3), 244, np.uint8)
+    cv2.rectangle(img, (80, 540), (380, 561), (110, 110, 110), -1)     # 22 rows of ink
+    cv2.rectangle(img, (80, 900), (380, 943), (20, 20, 20), -1)        # 44 rows of ink
+    assert KT.ink_height(img, (70, 531, 400, 569)) == 22
+    ocr = FakeOCR([(70, 531, 400, 569, "small grey line"), (70, 890, 400, 952, "big dark line")])
+    ocr.full_w = 1080
+    readable, unreadable, _small = KT.inspect_frame(img, ocr, lang="en")
+    assert [i["text"] for i in unreadable] == ["small grey line"] and unreadable[0]["ink_px_at_1080"] == 22
+    assert [i["text"] for i in readable] == ["big dark line"]
+    white_on_dark = np.zeros((1080, 1920, 3), np.uint8)                # landscape: the shorter side (1080) sets the scale
+    cv2.rectangle(white_on_dark, (80, 540), (380, 561), (255, 255, 255), -1)
+    assert KT.ink_height(white_on_dark, (70, 531, 400, 569)) == 22
+
+
+def test_text_gate_samples_at_least_once_per_second(tmp_path) -> None:
+    assert len(KT.sample_times(28.67)) == 29 and len(KT.sample_times(4.0)) == 8
+    times = KT.sample_times(28.67)
+    assert max(b - a for a, b in zip(times, times[1:])) <= 1.0
+    log = tmp_path / "apply-log.json"
+    log.write_text('{"output": {"fps": 30}, "placements": [{"id": "p", "start_f": 285, "end_f": 375, "decorative": true}, '
+                   '{"id": "q", "start_f": 0, "end_f": 30}]}', encoding="utf-8")
+    assert KT.decorative_spans(tmp_path / "final.mp4") == [(9.5, 12.5)]
 
 
 def test_text_gate_without_ocr_is_skipped(tmp_path, monkeypatch) -> None:
@@ -160,7 +193,8 @@ def test_text_gate_without_ocr_is_skipped(tmp_path, monkeypatch) -> None:
 
 
 def _args(video, report, **kw):
-    base = dict(video=str(video), lufs=-14.0, tolerance=1.0, expected_seconds=None, ocr_frames=8, min_height=48, lang="auto",
+    base = dict(video=str(video), lufs=-14.0, tolerance=1.0, expected_seconds=None, ocr_frames=8, min_height=48, min_text_px=30,
+                apply_log=None, lang="auto",
                 report=str(report), skip="", allow_skipped=False)
     base.update(kw)
     return argparse.Namespace(**base)

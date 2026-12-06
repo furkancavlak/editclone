@@ -1,11 +1,14 @@
-"""Gate: text readability at phone size. Samples frames, runs EasyOCR on the full frame and again on the frame shrunk to
-PHONE_WIDTH (360 px wide: a vertical 1080x1920 reel is shown about that wide on a phone; a landscape frame too, when the
-phone is held upright); text found at full size that the phone-size pass cannot find again (no box overlapping it with a
-similar text) is "on screen but not readable at that size".
-Only text MEANT to be read counts: boxes lower than MIN_HEIGHT (48 px when the frame's SHORTER side is 1080, scaled with
-that side) are incidental text of a screen recording (menus, labels) and are listed as information (`small`), not failure.
-Lower --min-height to hold small designed captions to the rule too (it will then also flag recorded interface text).
-The gate fails when at least one such text (confidence >= 0.7, >= 3 letters/digits) is not readable at phone size.
+"""Gate: text readability at phone size. Samples frames (at least one per second, so a short reel is looked at all
+along), runs EasyOCR on the full frame and again on the frame shrunk to PHONE_WIDTH (360 px wide: a vertical 1080x1920
+reel is shown about that wide on a phone; a landscape frame too, when the phone is held upright).
+
+Two rules, both scaled by the frame's SHORTER side (1080 for a vertical reel or a landscape 1920x1080 frame):
+- SIZE: text whose measured ink height (top of the tallest letter to the bottom of the lowest, measured in the pixels of
+  the OCR box, not the padded box itself) is below MIN_TEXT_PX (30 px at 1080, about 10 px on a 360 px phone) fails,
+  unless it sits inside a placement the apply plan marked `"decorative": true` (read from apply-log.json).
+- PHONE PASS: text found at full size that the phone-size pass cannot find again (no box overlapping it with a similar
+  text) and whose box is at least MIN_HEIGHT (48 px at 1080) high is "on screen but not readable at that size".
+The gate fails when at least one text (confidence >= 0.7, >= 3 letters/digits) breaks a rule.
 No model download: EasyOCR runs with download_enabled=False; models missing -> SKIPPED (never a pass).
 EasyOCR is an optional extra (`pip install editmetry[ocr]`); its models live in EDITMETRY_EASYOCR_DIR (default: EasyOCR's
 own ~/.EasyOCR/model).
@@ -22,8 +25,9 @@ from editmetry.voice.repeats import norm
 
 from . import common as O
 
-FRAMES = 8
-MIN_HEIGHT = 48       # px when the shorter side is 1080: below this = incidental text (menus, labels), information only
+FRAMES = 8            # minimum number of sample frames; a video longer than FRAMES seconds gets one per second
+MIN_HEIGHT = 48       # px when the shorter side is 1080: a box this high must survive the phone-size pass
+MIN_TEXT_PX = 30      # px of ink height when the shorter side is 1080 (~10 px on a 360 px phone): smaller text fails
 CONFIDENCE = 0.7
 PHONE_WIDTH = 360
 _READER: dict = {}
@@ -79,8 +83,37 @@ def _iou(a, b) -> float:
     return i / u if u > 0 else 0.0
 
 
-def inspect_frame(img: np.ndarray, ocr=None, min_height: float = MIN_HEIGHT, lang: str | None = "tr", phone_width: int = PHONE_WIDTH):
-    """one RGB frame -> (readable, unreadable, small). Each item {text, confidence, height_px, phone_height_px, box}."""
+def ink_height(img: np.ndarray, box) -> float | None:
+    """height in px of the ink inside an OCR box: Otsu splits text from background (the class that holds most of the box's
+    border is the background, so dark-on-light and light-on-dark both work); the longest run of rows that hold text is the
+    line. None: nothing found."""
+    import cv2
+    x0, y0, x1, y1 = (int(round(v)) for v in box)
+    h, w = img.shape[:2]
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+    if x1 - x0 < 4 or y1 - y0 < 4:
+        return None
+    crop = img[y0:y1, x0:x1]
+    gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY) if crop.ndim == 3 else crop
+    if int(gray.max()) - int(gray.min()) < 24:
+        return None
+    _, mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    ink = mask > 0
+    border = np.concatenate([ink[0], ink[-1], ink[:, 0], ink[:, -1]])
+    if border.mean() > 0.5:
+        ink = ~ink
+    rows = ink.sum(axis=1) >= max(2, int(0.01 * ink.shape[1]))
+    best = run = 0
+    for on in rows:
+        run = run + 1 if on else 0
+        best = max(best, run)
+    return float(best) if best >= 2 else None
+
+
+def inspect_frame(img: np.ndarray, ocr=None, min_height: float = MIN_HEIGHT, lang: str | None = "tr", phone_width: int = PHONE_WIDTH,
+                  min_text_px: float = MIN_TEXT_PX, decorative: bool = False):
+    """one RGB frame -> (readable, unreadable, small). Each item {text, confidence, height_px, ink_px, ink_px_at_1080,
+    phone_height_px, box, why?}. decorative: the frame is inside a placement marked decorative (no size rule)."""
     import cv2
     ocr = ocr or reader(lang)
     h, w = img.shape[:2]
@@ -94,20 +127,48 @@ def inspect_frame(img: np.ndarray, ocr=None, min_height: float = MIN_HEIGHT, lan
     for b, t, c in full:
         k = _box(b)
         hh = k[3] - k[1]
-        it = dict(text=t, confidence=round(float(c), 2), height_px=round(float(hh), 1), phone_height_px=round(float(hh) / f, 1),
-                  box=[round(float(v)) for v in k])
+        measured = ink_height(img, k)
+        size = min(float(hh), measured) if measured is not None else float(hh)   # no ink found: the box, never smaller
+        it = dict(text=t, confidence=round(float(c), 2), height_px=round(float(hh), 1), ink_px=round(size, 1),
+                  ink_px_at_1080=round(size / scale, 1), phone_height_px=round(size / f, 1), box=[round(float(v)) for v in k])
         found = any(_iou(k, pk) > 0.2 and difflib.SequenceMatcher(None, norm(t, lang), norm(pt, lang)).ratio() >= 0.6 for pk, pt in phone_boxes)
-        if found:
+        if size < min_text_px * scale:
+            if decorative:
+                small.append(dict(it, why="decorative placement"))
+            else:
+                unreadable.append(dict(it, why="too small: %.0f px at a 1080 shorter side, rule >= %.0f" % (size / scale, min_text_px)))
+        elif found:
             readable.append(it)
         elif hh < min_height * scale:
-            small.append(it)
+            small.append(dict(it, why="not found again at phone width, box below %.0f px" % min_height))
         else:
-            unreadable.append(it)
+            unreadable.append(dict(it, why="not found again at phone width"))
     return readable, unreadable, small
 
 
+def decorative_spans(video, apply_log=None) -> list[tuple[float, float]]:
+    """time spans (s) of placements the apply plan marked decorative, from apply-log.json (given, or next to the video)"""
+    import json
+    path = pathlib.Path(apply_log) if apply_log else pathlib.Path(video).with_name("apply-log.json")
+    if not path.is_file():
+        return []
+    try:
+        log = json.loads(path.read_text(encoding="utf-8"))
+        fps = float((log.get("output") or {}).get("fps") or 30)
+        return [(p["start_f"] / fps, p["end_f"] / fps) for p in log.get("placements", []) if p.get("decorative")]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def sample_times(duration: float, frames: int = FRAMES) -> list[float]:
+    """at least `frames` samples and at least one per second, centred in equal slices"""
+    import math
+    n = max(int(frames), int(math.ceil(duration)))
+    return [duration * (i + 0.5) / n for i in range(n)]
+
+
 def check(video, frames: int = FRAMES, min_height: float = MIN_HEIGHT, lang: str | None = "tr", phone_width: int = PHONE_WIDTH,
-          times: list[float] | None = None, **_) -> dict:
+          times: list[float] | None = None, min_text_px: float = MIN_TEXT_PX, apply_log=None, **_) -> dict:
     ok, why = model_ready()
     if not ok:
         return O.result("text", O.SKIPPED, "SKIPPED: OCR model missing (%s)" % why, reasons=[why])
@@ -116,7 +177,8 @@ def check(video, frames: int = FRAMES, min_height: float = MIN_HEIGHT, lang: str
         return O.result("text", O.FAILED, "no video stream", reasons=["no video stream"])
     dur = pr["video"]["duration"]
     w, h = pr["video"]["w"], pr["video"]["h"]
-    sample = times if times else [dur * (i + 0.5) / frames for i in range(frames)]
+    sample = times if times else sample_times(dur, frames)
+    spans = decorative_spans(video, apply_log)
     try:
         ocr = reader(lang)
     except Exception as e:  # noqa: BLE001 - recognizer weights for this language missing
@@ -128,20 +190,23 @@ def check(video, frames: int = FRAMES, min_height: float = MIN_HEIGHT, lang: str
         if img is None:
             continue
         looked += 1
-        ok_, bad, small = inspect_frame(img, ocr, min_height, lang, phone_width)
+        deco = any(a <= t < b for a, b in spans)
+        ok_, bad, small = inspect_frame(img, ocr, min_height, lang, phone_width, min_text_px, deco)
         n_readable += len(ok_)
         bad_all += [dict(it, t=round(t, 2)) for it in bad]
         small_all += [dict(it, t=round(t, 2)) for it in small]
     f = max(1.0, w / float(phone_width))
     numbers = dict(sample_frames=len(sample), frames_read=looked, readable=n_readable, unreadable=len(bad_all), small_text=len(small_all),
-                   phone_width_px=round(w / f), min_height_px=round(min_height * min(w, h) / 1080.0, 1))
+                   phone_width_px=round(w / f), min_height_px=round(min_height * min(w, h) / 1080.0, 1),
+                   min_text_px=round(min_text_px * min(w, h) / 1080.0, 1), decorative_spans=len(spans))
     extra = dict(unreadable=bad_all, small=small_all[:40], times=[round(t, 2) for t in sample],
-                 thresholds=dict(min_height_px_at_1080_short_side=min_height, confidence=CONFIDENCE, phone_width_px=phone_width))
+                 thresholds=dict(min_height_px_at_1080_short_side=min_height, min_text_px_at_1080_short_side=min_text_px,
+                                 confidence=CONFIDENCE, phone_width_px=phone_width))
     if looked == 0:
         return O.result("text", O.SKIPPED, "SKIPPED: no frame could be read", numbers, ["no frame decoded"], **extra)
     if bad_all:
-        reasons = ['%s: "%s" is on screen but not readable at phone size (text %.0f px high, %.1f px on the phone)' % (
-            O.ts(i["t"]), i["text"], i["height_px"], i["phone_height_px"]) for i in bad_all]
+        reasons = ['%s: "%s" %s (ink %.0f px, %.1f px on the phone)' % (
+            O.ts(i["t"]), i["text"], i["why"], i["ink_px"], i["phone_height_px"]) for i in bad_all]
         return O.result("text", O.FAILED, "%d texts not readable at phone size" % len(bad_all), numbers, reasons, **extra)
-    return O.result("text", O.PASSED, "%d sample frames: %d texts readable at phone size, none unreadable (%d small interface texts listed as information)" % (
+    return O.result("text", O.PASSED, "%d sample frames: %d texts readable at phone size, none too small or unreadable (%d small or decorative texts listed as information)" % (
         looked, n_readable, len(small_all)), numbers, [], **extra)

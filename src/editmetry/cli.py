@@ -47,8 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"editmetry {__version__}")
     sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
-    s = sub.add_parser("doctor", help="check ffmpeg, GPU encoder, Node, HyperFrames, speech model, free disk")
+    s = sub.add_parser("doctor", help="check Python packages, FFmpeg (filters, H.264), Node, HyperFrames, speech and OCR models, fonts, library, free disk")
     s.add_argument("--json", action="store_true", help="print the result as JSON")
+    s.add_argument("--library", default=None, metavar="PATH", help="library folder to check (default: EDITMETRY_LIBRARY or ~/editmetry-library)")
 
     s = sub.add_parser("measure", help="measure a video: cuts, zooms, text, words, sound")
     s.add_argument("video")
@@ -173,8 +174,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--lufs", type=float, default=-14.0, help="loudness target (default -14)")
     s.add_argument("--tolerance", type=float, default=1.0, help="loudness tolerance in LU (default 1)")
     s.add_argument("--expected-seconds", type=float, default=None, metavar="S", help="the file must be this long (+-0.05 s), e.g. the cut voice")
-    s.add_argument("--ocr-frames", type=int, default=8, help="sample frames of the text gate (default 8)")
-    s.add_argument("--min-height", type=float, default=48, help="text gate: text lower than this (px at a 1080 shorter side) is interface text, information only")
+    s.add_argument("--ocr-frames", type=int, default=8, help="minimum sample frames of the text gate (default 8; at least one per second is always taken)")
+    s.add_argument("--min-height", type=float, default=48, help="text gate: a box at least this high (px at a 1080 shorter side) must also be found at phone width")
+    s.add_argument("--min-text-px", type=float, default=30, help="text gate: ink height below this (px at a 1080 shorter side, ~10 px on a 360 px phone) fails (default 30)")
+    s.add_argument("--apply-log", default=None, metavar="FILE", help="apply-log.json whose decorative placements are exempt from the size rule (default: next to the video)")
     s.add_argument("--lang", default="auto", help="text language for OCR, e.g. tr (default: English model only)")
     s.add_argument("--report", default=None, metavar="FILE", help="JSON report (default <video>.gates.json)")
     s.add_argument("--skip", default="", metavar="A,B", help="gates to skip (they are reported as SKIPPED, never as passed)")
