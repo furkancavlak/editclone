@@ -1,25 +1,73 @@
 # Apply planner brief (one recording, one editor)
 
-You plan how ONE recording of the user is edited in the style of ONE learned editor, using only effects from the library. You write `apply-plan.json`; the engine renders it. You do not render, and you do not invent effects.
+You edit ONE recording of the user in the style of ONE learned editor, in five steps, in this order: **1 transcript, 2 cut, 3 scene plan, (owner approves), 4 edit, 5 check, (owner sees it).** Do not merge steps. Do not start step 4 before the owner says yes to step 3; do not show the owner an edit that has not passed step 5. Never modify the raw files. Where a condition is not seen, do nothing.
 
 ## Inputs (paths are given in the task)
 
-- `REC/words.json` (and `REC/measure.json`): what is said in the recording and when (`python -m editmetry measure <recording> --out REC`).
-- `LIB/editors/<editor>/rules.json`: the editor's rules: `does`, `when`, `not_when`, `support`, `limits`, `counter_examples`. Statuses: `rule` (seen in two or more videos), `candidate` (seen twice or more in one video), `observation` (seen once).
-- `LIB/editors/<editor>/style.md`: the editor's style in words (`## Never does` matters as much as `## Signature moves`).
-- `LIB/editors/<editor>/overrides.json` (if present): the owner's taste. The engine applies it on top of your plan; do not copy it into `params`.
-- `LIB/effects/<name>/notes.md`, section `## Where the editor uses it`, and `effect.json` (`params`, `defaults`, `generalization.verdict`) for every effect a rule names.
-- Contracts: `docs/contracts.md` section 23 (apply plan, time map, placements, layer order, recipe parameters).
+- The recording (video, and a separate WAV if there is one: check both are the same take, use the cleaner sound).
+- The editor record `LIB/editors/<editor>/`: `neden.md` (why the editor draws what: decision rules and thinking order) and `design-language.md` (concept, simplicity, flow, motion rules) when present; else `style.md` and `rules.json`. `overrides.json` is the owner's taste; the engine applies it.
+- The used-objects registry `LIB/editors/<editor>/kullanilan-nesneler.json`: the scene objects of our earlier edits (create it with an empty `edits` list if missing).
+- The library effects `LIB/effects/<name>/` (`effect.json`, `notes.md`). Contracts: `docs/contracts.md` section 23.
 
-## Steps
+## Step 1 · Transcript
 
-1. **Read the recording as text.** Number every sentence; mark numbers, negations, lists, questions, contrasts ("but", "ancak"), the thesis, the call to action, pauses. Use word indices from `words.json`.
-2. **Time map.** Decide `keep`. If the recording is already cut, keep it whole. Cut only what a cut rule supports (none has been learned yet unless `rules.json` has `cut_rhythm` rules); never cut inside a word.
-3. **Walk the rules.** For every rule, find every place where ALL its `when` conditions hold and none of its `not_when` do. Judgement conditions (`"signal": "model"`) are yours to judge; write one sentence why in `note`. Respect `limits` (cooldown, max per minute) and the counter-examples (they show where the editor did NOT do it).
-4. **Where the condition is not seen, do nothing.** No placement "for rhythm", no effect because a spot looks empty. A rule with `status: observation` is applied only where the condition is very clearly the same as in its evidence; say so in `note`.
-5. **Placements.** One per use: `id`, `effect`, `at_f` or `at_word {w, text}`, `until_f`/`until_word` when the effect holds or spans, `params` (only what differs from the effect's defaults, word times as `{"$word": i}`), `set` for single nested values, `rule` (the rule id), `note`. Blocks matter: a page replaces the picture (stage `source`), captions are an overlay, zooms are transforms, a light leak is a transition at the cut. Two pages or two transforms may not overlap.
-6. **Check.** Effects with `verdict: this_clip_only` or `status: draft` are not used. Run `python -m editmetry apply plan.json --out OUT --draft`; fix every error it names; then render without `--draft`.
+1. `python -m editmetry measure <recording> --out REC/measure --lang <code>`.
+2. Read every word. Fix ASR errors against what is heard and shown: spelling, names, numbers, merged or missing words. Keep `start_s` / `end_s`; move a time only when the sound proves it. Keep every take, the failed ones too.
+3. Write `REC/words.json` (`editmetry.words/v1`, same `i` order). List your fixes in `kesme.md`.
 
-## Output
+## Step 2 · Cut
 
-`apply-plan.json` (schema `editmetry.apply-plan/v1`) and a reply listing: each placement with its rule and the words it lands on, every place a rule almost applied and why you left it out, and anything you were unsure about.
+1. Group words into sentences. Where a sentence was said more than once, keep the best **full** take (complete, fluent, no stumble), usually the last. Drop false starts, repeats, fillers and every silence over 0.3 s.
+2. A kept range starts **2 frames (0.067 s) before** its first word and ends just after its last word; never cut inside a word. Check cut points in the sound level, not only in word times.
+3. Write `REC/kesme.md`: kept raw ranges (raw start-end s, output frames at 30 fps, the words), the output timeline per sentence, what was dropped and why, total output duration, the transcript fixes.
+4. **Cut <-> plan loop.** While writing step 3 you may fine-tune the cut (keep a ~0.5 s breath so a page can settle, hide a jump cut under a page or a leak). Write each tweak under `## plan sonrası ayar` in `kesme.md` with the reason and the new total. Never redo the cut from scratch.
+
+## Step 3 · Scene plan (then STOP)
+
+Think in the editor's order (`neden.md` section 3 when present). Write `REC/sahne-plani.md`.
+
+1. **Read the whole script. Write three things:** the single message, who "you" is, and **this video's single object**: the one thing the argument turns around, as the viewer sees it on their phone or desk, taken from THIS script. Test: if it could move to another video unchanged, it is decoration; choose again. Read `kullanilan-nesneler.json`: do not pick an object an earlier edit used, unless this script's idea is literally the same; then redraw it differently and say so.
+2. **Mark each sentence's job:** hook, accusation ("you"), count (do the items have objects?), proof (is there a document for the number?), new name, thesis/turn, admission, question, multiplication, phone moment, call to action. A sentence with no job stays on the face.
+3. **Choose the surface per sentence:** `face` (hook, admission, repeated hammer, negative mirror, item without object, call), `face + chest object` (new name, short contrast, phone moment, short verdict: the object arrives and changes state), `page` (count whose items have objects, proof screen, thesis metaphor). First 1.5 s and the last third are face; 2-3 pages per reel at most; a sentence is never split across surfaces.
+4. **Build each page around the single object.** Items hang on the object. A title only if it is the items' shared predicate (title + items read as one sentence). Lines only for cause -> effect or root -> branch. An icon is the noun itself, never decoration.
+5. **Write the second half of each sentence as a state change** of the object already on screen (greys out, empties, red branch, sharpens, repaired, sun dims). Never add a new object for a turn. If nothing on screen can change, do nothing.
+6. **Plant and pay off:** what the hook shows comes back; what a page leaves unknown is solved; a chest object can land on the page.
+7. **Budget** (`design-language.md` sections 4, 6, 7): page units <= 5 (aim 3-4), <= 3 new in the first second, then <= 1 per phrase and >= 25 frames apart, one metaphor per page, <= 9 written words per page, one camera accent per page, <= 1 hard punch per reel, every unit tied to a spoken word.
+8. **Alphabet, not content.** The editor's effects are letters you may use: light leak at block changes, settle-out / push-in, the two caption sizes, word fade-in, the page world (paper, sun, ink, fonts, red for "wrong"), motion curves. Scene CONTENT seen in a reference video (a folder, a staircase line, list icons, a product, `%`/`$` glyphs, report screens) belongs to that video and is never reused. Design new content for this topic.
+9. **Source every scene object (`kaynak`).** Look at what kind of thing the editor put on screen: real proof screenshots only where a claim needs real data, otherwise realistic assets (photos, glossy 3D-style logos and icons, realistic UI cards and panels), rarely flat vector shapes. For each object write one source:
+   - `1 sahibin gerçek verisi`: only when the sentence claims a real number or proof (a profile, a sales report). Ask the owner for it.
+   - `2 üretilen varlık`: photos, realistic UI screens (a plausible product page, an ads panel, a notification), glossy 3D-style logos and icons. First check the owner's asset shelf and reuse a fitting asset. Otherwise write the exact image prompt in the plan: the editor's look (warm, clean, cream/orange world, soft light), no text baked in unless the UI needs it (then quote it exactly), a plain or chroma-key background for cut-out, size and aspect. Generate only after the owner approves the plan (step 4).
+   - `3 kodla çizim`: only abstract marks the editor also draws (a dashed path, glyphs, lines, a growth curve).
+   An asset is animated with the alphabet: grey -> ink fade, settle, state changes through masks and overlays, the motion rules.
+10. **Copy check per scene** ("kopya kontrolü"), three short answers: (a) copied from a reference video? name the closest reference scene; only alphabet letters may be shared. (b) repeats an earlier edit in `kullanilan-nesneler.json`? (c) from THIS script: could it be dropped into another video unchanged? Any "yes" to (a), (b) or the last question -> redesign.
+
+Layout of `sahne-plani.md`:
+
+- **Top: owner summary**, at most 12 lines, in the owner's language, plain, no jargon: the single object and why (one or two lines), then one line per scene, e.g. `0-2 sn yüz: ...`, `4-9 sn sayfa: ...`.
+- **Below: the detailed table**, one row per sentence: output time/frames, sentence, job, surface, element/object, state changes on which words (word index and output frame), why (rule ids from `neden.md` and `design-language.md`), what stays on the face and why, kaynak (1/2/3 with the prompt or the shelf id), kopya kontrolü.
+- Then: units per page, page share of the reel, what you were unsure about.
+
+**STOP.** Give the owner the summary and wait. Changes from the owner go into `sahne-plani.md` first.
+
+## Step 4 · Edit (only after the owner's yes)
+
+1. Generate the `2 üretilen varlık` assets with the prompts in the approved plan (or take them from the shelf), cut them out, look at each one; ask the owner for the `1` items.
+2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`): `keep` = the ranges in `kesme.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects (light leaks, settle-out / push-in, captions with text fixes) and for this video's new page and chest scenes (a new effect record built with `references/effect-builder.md` in the editor's page world; `draft` / `this_clip_only`, set `allow` to match). Every placement names its rule (`rule`) and its words (`at_word`).
+3. `python -m editmetry apply apply-plan.json --out OUT --draft`; fix every error it names; then render without `--draft`.
+4. Look at the frames: every block change, every state change, every cut, the punch window (no half-cut text). Compare with the approved plan; fix and render again.
+5. `python -m editmetry sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4`.
+
+## Step 5 · Check (before the owner sees it)
+
+Watch `OUT/final.mp4` frame by frame (`python -m editmetry prepare` strips or extracted frames; look at every scene). For every scene object answer:
+
+- (a) Is it copied from the editor's reference videos?
+- (b) Is it a repeat of one of our earlier edits (`kullanilan-nesneler.json`)?
+- (c) Did it come from THIS script? Could it be dropped into another video unchanged? Then it is decoration.
+- (d) Would the editor deliver this?
+
+Any "no" (or "yes" to a, b, the second part of c) -> fix, render, check again. Only scene CONTENT is judged; the concept (page world, leak, captions, motion) stays identical on purpose. When it passes, append one entry to `kullanilan-nesneler.json`: `{"video": ..., "date": "YYYY-MM-DD", "object": ..., "scenes": [...]}`, then show the owner.
+
+## Reply
+
+After step 3: the owner summary and the path of `sahne-plani.md`. After step 5: the answers (a)-(d), the output path, each placement with its rule and words, and what differs from the approved plan and why.
