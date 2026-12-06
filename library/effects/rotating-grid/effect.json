@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.effect/v1", "name": "rotating-grid", "title": "Rotating grid", "summary": "A labelled grid and its axes rotate together while the supporting card stays fixed.",
+ "class": "redrawable", "kind": "overlay", "duration_f": 36,
+ "params": {"type": "object", "properties": {"rows": {"type": "integer", "minimum": 2, "maximum": 12}, "columns": {"type": "integer", "minimum": 2, "maximum": 12}, "row_label": {"type": "string"}, "column_label": {"type": "string"}, "angle_from": {"type": "number"}, "angle_to": {"type": "number"}, "accent": {"type": "string"}}, "additionalProperties": false},
+ "defaults": {"rows": 6, "columns": 5, "row_label": "FORMATS", "column_label": "TOPICS", "angle_from": 0, "angle_to": 42, "accent": "#111111"},
+ "designed_from": {"editor": "neutral-demo", "note": "Original parametric redraw of a rotating table language."},
+ "match": {"rounds": 0, "left_over": "Owner visual acceptance is still required."}, "generalization": {"tests": [], "verdict": "this_clip_only"}, "status": "draft"
+}
