@@ -19,7 +19,7 @@ from typing import Any, Callable
 import numpy as np
 
 from editmetry.apply.plan import apply_set
-from editmetry.apply.recipe import ApplyContext, load_module, recipe_files_key
+from editmetry.apply.recipe import ADAPTER_NAMES, ApplyContext, load_module, recipe_files_key
 
 
 def _require(module: Any, names: tuple[str, ...], effect: str) -> None:
@@ -285,3 +285,4 @@ ADAPTERS: dict[str, Callable[[ApplyContext, dict], Any]] = {
     "card-list-page": CardListPage,
     "path-metaphor-page": PathMetaphorPage,
 }
+assert tuple(sorted(ADAPTERS)) == ADAPTER_NAMES, "recipe.ADAPTER_NAMES must list exactly the adapters"

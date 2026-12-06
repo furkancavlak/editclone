@@ -217,11 +217,27 @@ def test_effect_needs_where_section(tmp_path: Path):
     assert "notes.md: file is required" in check_record(effect_dir)
 
 
-@pytest.mark.parametrize("missing", ["preview.mp4", "match.json", "recipe/build.py"])
+@pytest.mark.parametrize("missing", ["preview.mp4", "match.json", "recipe/apply.py"])
 def test_accepted_effect_needs_preview_match_and_entry_point(tmp_path: Path, missing: str):
     _library, _editor_dir, effect_dir = make_library(tmp_path)
     (effect_dir / missing).unlink()
     assert any(line.startswith(missing.split("/")[0]) for line in check_record(effect_dir))
+
+
+def test_build_py_alone_is_only_accepted_where_apply_can_run_it(tmp_path: Path):
+    """library check and the composer agree: build.py without apply.py works only through an engine adapter."""
+    from editmetry.apply.recipe import ADAPTER_NAMES, entry_point
+
+    _library, _editor_dir, effect_dir = make_library(tmp_path)
+    (effect_dir / "recipe" / "apply.py").unlink()
+    (effect_dir / "recipe" / "build.py").write_text("def render_layer(p, hf, out):\n    pass\n", encoding="utf-8")
+    problems = check_record(effect_dir)
+    assert any(line.startswith("recipe: no apply entry point") for line in problems)
+    assert entry_point(effect_dir, effect_dir.name)[0] is None
+    adapter = effect_dir.parent / ADAPTER_NAMES[0]
+    (adapter / "recipe").mkdir(parents=True)
+    (adapter / "recipe" / "build.py").write_text("def render_layer(p, hf, out):\n    pass\n", encoding="utf-8")
+    assert entry_point(adapter, adapter.name) == ("engine adapter", None)
 
 
 def test_native_entry_point_must_define_make(tmp_path: Path):
@@ -307,7 +323,7 @@ def test_export_leaves_out_evidence_and_compare(tmp_path: Path):
     (effect_dir / "recipe" / "build.py").write_text('HF = r"C:/Users/someone/tools/hf.mjs"\n', encoding="utf-8")
     target, warnings = export_record(effect_dir, tmp_path / "share")
     files = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
-    assert files == ["effect.json", "match.json", "notes.md", "preview.mp4", "recipe/build.py"]
+    assert files == ["effect.json", "match.json", "notes.md", "preview.mp4", "recipe/apply.py", "recipe/build.py"]
     assert warnings == ["recipe/build.py: mentions an absolute local path; review before sharing"]
     with pytest.raises(ValueError, match="already exists"):
         export_record(effect_dir, tmp_path / "share")

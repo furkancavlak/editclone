@@ -35,6 +35,9 @@ import numpy as np
 from editmetry import cache, paths, proc
 
 STAGES = ("source", "overlay", "transform", "transition")
+# Effects whose recipe predates recipe/apply.py and that the engine drives through an adapter calling recipe/build.py
+# (editmetry.apply.adapters.ADAPTERS has exactly these keys). Any other effect needs recipe/apply.py with make().
+ADAPTER_NAMES = ("card-list-page", "path-metaphor-page", "settle-out-entry", "two-size-captions", "warm-light-leak")
 
 
 class EffectRenderer(Protocol):
@@ -110,6 +113,8 @@ def load_module(path: Path, tag: str) -> Any:
     key = f"editmetry_recipe_{tag}_{cache.key(str(path.resolve()))}"
     if key in _MODULES:
         return _MODULES[key]
+    # A recipe written on another computer may carry a default checkout path; the engine always points it at this one.
+    os.environ.setdefault("EDITMETRY_REPO", str(paths.repo_root()))
     spec = importlib.util.spec_from_file_location(key, path)
     if spec is None or spec.loader is None:
         raise ValueError(f"cannot import recipe file: {path}")
@@ -123,10 +128,38 @@ def load_module(path: Path, tag: str) -> Any:
     return module
 
 
+def entry_point(record_dir: Path, effect: str) -> tuple[str | None, str | None]:
+    """How the composer would load *effect*, decided without importing it: (entry, problem).
+
+    entry is "recipe/apply.py" or "engine adapter"; problem explains why there is no entry. The library check and
+    the composer both use this, so a record the check accepts is a record apply can run."""
+    import ast
+
+    recipe_dir = Path(record_dir) / "recipe"
+    native = recipe_dir / "apply.py"
+    if native.is_file():
+        try:
+            tree = ast.parse(native.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+            return None, f"recipe/apply.py: cannot parse: {exc}"
+        if not any(isinstance(node, ast.FunctionDef) and node.name == "make" for node in tree.body):
+            return None, "recipe/apply.py: must define make(ctx, placement)"
+        return "recipe/apply.py", None
+    if effect in ADAPTER_NAMES and (recipe_dir / "build.py").is_file():
+        return "engine adapter", None
+    if (recipe_dir / "build.py").is_file() or (recipe_dir / "build.mjs").is_file():
+        return None, ("recipe: no apply entry point: recipe/build.py is only driven through an engine adapter for "
+                      f"{', '.join(ADAPTER_NAMES)}; add recipe/apply.py with make(ctx, placement)")
+    return None, "recipe: no apply entry point: recipe/apply.py with make(ctx, placement) is required"
+
+
 def factory(record_dir: Path, effect: str) -> tuple[Callable[[ApplyContext, dict], EffectRenderer], str]:
     """Return (make, entry) for an effect record: recipe/apply.py when present, else an engine adapter."""
+    entry, problem = entry_point(record_dir, effect)
+    if entry is None:
+        raise ValueError(f"{effect}: {problem}")
     native = record_dir / "recipe" / "apply.py"
-    if native.is_file():
+    if entry == "recipe/apply.py":
         module = load_module(native, "apply")
         make = getattr(module, "make", None)
         if not callable(make):
@@ -134,6 +167,4 @@ def factory(record_dir: Path, effect: str) -> tuple[Callable[[ApplyContext, dict
         return make, "recipe/apply.py"
     from editmetry.apply.adapters import ADAPTERS
 
-    if effect in ADAPTERS:
-        return ADAPTERS[effect], "engine adapter"
-    raise ValueError(f"{effect}: no apply entry point (recipe/apply.py with make(ctx, placement), or an engine adapter)")
+    return ADAPTERS[effect], "engine adapter"

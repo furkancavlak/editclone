@@ -1,7 +1,6 @@
 """Locate, list and validate learned library records."""
 from __future__ import annotations
 
-import ast
 import json
 import os
 import re
@@ -267,19 +266,12 @@ def _optional_editor_files(record_dir: Path, editor: dict, source_frames: dict[s
     return found
 
 
-def _entry_point_errors(recipe: Path) -> list[str]:
-    native = recipe / "apply.py"
-    if native.is_file():
-        try:
-            tree = ast.parse(native.read_text(encoding="utf-8"))
-        except (OSError, SyntaxError) as exc:
-            return [f"recipe/apply.py: cannot parse: {exc}"]
-        if not any(isinstance(node, ast.FunctionDef) and node.name == "make" for node in tree.body):
-            return ["recipe/apply.py: must define make(ctx, placement)"]
-        return []
-    if (recipe / "build.py").is_file() or (recipe / "build.mjs").is_file():
-        return []
-    return ["recipe: entry point is required (recipe/apply.py with make(ctx, placement), or recipe/build.py)"]
+def _entry_point_errors(record_dir: Path) -> list[str]:
+    """The same decision the composer makes (editmetry.apply.recipe.entry_point): no entry -> one problem."""
+    from editmetry.apply.recipe import entry_point
+
+    _entry, problem = entry_point(record_dir, record_dir.name)
+    return [problem] if problem else []
 
 
 def _effect_record_errors(record_dir: Path) -> list[str]:
@@ -300,7 +292,7 @@ def _effect_record_errors(record_dir: Path) -> list[str]:
         if not (record_dir / "recipe").is_dir():
             found.append("recipe: accepted effects require a recipe directory")
         else:
-            found.extend(_entry_point_errors(record_dir / "recipe"))
+            found.extend(_entry_point_errors(record_dir))
         preview = record_dir / "preview.mp4"
         if not preview.is_file() or preview.stat().st_size == 0:
             found.append("preview.mp4: accepted effects require a preview rendered from the recipe")
@@ -388,7 +380,10 @@ def main(args: Any) -> int:
             print(json.dumps(listing, ensure_ascii=False, sort_keys=True))
         else:
             for item in listing["editors"]:
-                print(f"editor {item['name']}")
+                counts = item.get("counts") if isinstance(item.get("counts"), dict) else {}
+                sources = item.get("sources") if isinstance(item.get("sources"), list) else []
+                print(f"editor {item['name']}  {item.get('title', '')}  ({len(sources)} videos; "
+                      f"{counts.get('rule', 0)} rules, {counts.get('candidate', 0)} candidates, {counts.get('observation', 0)} observations)")
             for item in listing["effects"]:
                 print(f"effect {item['name']}")
         return 0
@@ -418,8 +413,12 @@ def main(args: Any) -> int:
         problems = check_library(record)
         for problem in problems:
             print(problem)
+        if not problems:
+            print(f"library OK: {len(editors(record))} editors, {len(effects(record))} effects, no problems ({record})")
         return 1 if problems else 0
     problems = check_record(record)
     for problem in problems:
         print(problem)
+    if not problems:
+        print(f"record OK: {record.name}")
     return 1 if problems else 0

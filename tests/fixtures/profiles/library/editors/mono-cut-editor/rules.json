@@ -1,0 +1,76 @@
+{
+ "schema": "editmetry.rules/v1",
+ "editor": "mono-cut-editor",
+ "rules": [
+  {
+   "id": "r01",
+   "status": "candidate",
+   "title": "Hard cut at every sentence end",
+   "does": {
+    "element": "hard_cut",
+    "params": {}
+   },
+   "when": [
+    {
+     "signal": "sentence_end"
+    }
+   ],
+   "not_when": [],
+   "support": {
+    "videos": 1,
+    "times": 2,
+    "opportunities": 2,
+    "counter_examples": []
+   },
+   "limits": {
+    "cooldown_f": 0,
+    "max_per_min": 60
+   },
+   "otherwise": "nothing",
+   "evidence": [
+    {
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "start_f": 40,
+     "end_f": 50
+    }
+   ],
+   "confidence": 0.6,
+   "note": ""
+  },
+  {
+   "id": "r02",
+   "status": "candidate",
+   "title": "Every shot graded to black and white",
+   "does": {
+    "element": "effect:mono-grade",
+    "params": {}
+   },
+   "when": [
+    {
+     "signal": "sentence_start"
+    }
+   ],
+   "not_when": [],
+   "support": {
+    "videos": 1,
+    "times": 2,
+    "opportunities": 2,
+    "counter_examples": []
+   },
+   "limits": {
+    "cooldown_f": 0,
+    "max_per_min": 60
+   },
+   "otherwise": "nothing",
+   "evidence": [
+    {
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "start_f": 40,
+     "end_f": 50
+    }
+   ],
+   "confidence": 0.6,
+   "note": ""
+  }
+ ]
+}

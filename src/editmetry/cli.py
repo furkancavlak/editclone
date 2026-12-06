@@ -35,6 +35,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     # apply learned effects (docs/contracts.md, section 23)
     "apply": ("editmetry.apply.compose", "main"),
     "sbs": ("editmetry.apply.sbs", "main"),
+    "brief": ("editmetry.library.profile", "main"),
     # the recording's voice chain and the finished-video gates
     "voice": ("editmetry.voice.steps", "main"),
     "gates": ("editmetry.gates.run", "main"),
@@ -80,11 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("out_dir")
     s.add_argument("--ref", required=True, metavar="MEASURE_JSON", help="measure.json of the reference video")
 
-    s = sub.add_parser("view", help="build report.html: reference and output side by side")
+    s = sub.add_parser("view", help="(not built yet) build report.html: reference and output side by side")
     s.add_argument("out_dir")
     s.add_argument("--open", action="store_true", help="open the page in the default browser")
 
-    s = sub.add_parser("run", help="measure, card, plan --auto, render, check, view in one go")
+    s = sub.add_parser("run", help="(not built yet) measure, card, plan --auto, render, check, view in one go")
     s.add_argument("reference")
     s.add_argument("raw")
     s.add_argument("--out", required=True, metavar="DIR")
@@ -124,7 +125,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("plan_json")
     s.add_argument("--out", required=True, metavar="DIR", help="folder that receives final.mp4 and apply-log.json")
     s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: the plan's library, EDITMETRY_LIBRARY or ~/editmetry-library)")
+    s.add_argument("--editor", default=None, metavar="ID", help="the editor this edit is in the style of (must match the plan's editor; its overrides.json applies)")
     s.add_argument("--draft", action="store_true", help="faster, lower quality encode")
+
+    s = sub.add_parser("brief", help="collect ONE editor's taste (profile, rules, effects, used objects) for the apply planner")
+    s.add_argument("--editor", required=True, metavar="ID", help="editor record name (list them with `editmetry library list`)")
+    s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: EDITMETRY_LIBRARY or ~/editmetry-library)")
+    s.add_argument("--out", default=None, metavar="FILE", help="write editmetry.planner-inputs/v1 here (e.g. REC/planner-inputs.json)")
+    s.add_argument("--json", action="store_true", help="print the document instead of the summary")
 
     s = sub.add_parser("sbs", help="two videos side by side with labels and frame numbers (optional difference panel)")
     s.add_argument("a", help="left video (e.g. the reference)")

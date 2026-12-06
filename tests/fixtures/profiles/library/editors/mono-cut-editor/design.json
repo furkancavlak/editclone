@@ -1,0 +1,74 @@
+{
+ "schema": "editmetry.design-language/v2",
+ "editor": "mono-cut-editor",
+ "planner": {
+  "read_first": [
+   "style.md",
+   "why.md"
+  ],
+  "thinking_order": [
+   "Read the script and mark every sentence end.",
+   "Cut hard on every sentence end; no transition of any kind.",
+   "Grade every shot to black and white.",
+   "When a sentence names a concrete thing, put that one noun as a bold white word on a black card for 12 frames after the cut.",
+   "Check never[] on every block."
+  ],
+  "sentence_jobs": [
+   "statement",
+   "question",
+   "names a thing"
+  ],
+  "surfaces": [
+   {
+    "id": "speaker_full_frame",
+    "use_for": [
+     "statement",
+     "question"
+    ],
+    "note": "untouched framing"
+   },
+   {
+    "id": "black_word_card",
+    "use_for": [
+     "names a thing"
+    ],
+    "note": "one word, 12 frames"
+   }
+  ],
+  "structure": {
+   "opening": "black word card with the topic noun",
+   "cuts": "hard only",
+   "ending": "hard cut to black"
+  },
+  "budget": {
+   "word_cards_per_minute_max": 6,
+   "words_per_card": 1
+  },
+  "alphabet": [
+   "mono-grade",
+   "hard_cut"
+  ],
+  "reference_content": [
+   "the words on the reference videos' cards belong to those videos"
+  ],
+  "assets": {
+   "kinds": [
+    "none"
+   ],
+   "look": "black and white, high contrast",
+   "drawn_only": [
+    "a single word set in a bold grotesk"
+   ]
+  },
+  "checks": [
+   "Is every frame without colour?",
+   "Is every cut hard, with no blended frame?"
+  ],
+  "never": [
+   "colour",
+   "dissolves",
+   "zooms",
+   "music"
+  ]
+ }
+}

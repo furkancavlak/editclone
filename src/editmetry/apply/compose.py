@@ -120,11 +120,25 @@ def _check_effect(record_dir: Path, effect: str, allow: dict) -> dict:
     return doc
 
 
-def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None) -> tuple[dict, plan_mod.TimeMap, list, ApplyContext]:
+def choose_editor(plan: dict, lib: Path, editor: str | None) -> str | None:
+    """The editor this edit is in the style of: --editor, else the plan's. They must agree; a named editor must exist."""
+    planned = plan.get("editor")
+    if editor and planned and editor != planned:
+        raise ValueError(f"--editor {editor!r} does not match the plan's editor {planned!r}")
+    if editor:
+        from editmetry.library.profile import editor_dir
+
+        editor_dir(lib, editor)
+    return editor or planned
+
+
+def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None,
+          editor: str | None = None) -> tuple[dict, plan_mod.TimeMap, list, ApplyContext]:
     """Resolve a plan into (plan, time map, [(placement, renderer, entry)], context) without rendering."""
     plan = plan_mod.load_plan(plan_path)
     out = Path(out_dir)
     lib = Path(plan["library"]) if plan.get("library") else library_root(library)
+    plan["editor"] = choose_editor(plan, lib, editor)
     output = plan["output"]
     tm = plan_mod.TimeMap(plan["keep"], output["fps"], output.get("frames"))
     words = plan_mod.load_words(plan["recording"].get("words"))
@@ -155,7 +169,7 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
             applied.append(item.get("reason", "owner override"))
         placement = {"id": raw["id"], "effect": effect, "at_f": int(at_f), "until_f": int(until_f) if until_f is not None else None,
                      "params": params, "set": assignments, "options": raw.get("options", {}), "record_dir": record_dir,
-                     "rule": raw.get("rule"), "overrides": applied}
+                     "rule": raw.get("rule"), "overrides": applied, "decorative": bool(raw.get("decorative", False))}
         make, entry = factory(record_dir, effect)
         renderer = make(ctx, placement)
         if getattr(renderer, "stage", None) not in STAGES:
@@ -171,12 +185,13 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
     return plan, tm, placed, ctx
 
 
-def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None, draft: bool = False) -> Path:
+def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None, draft: bool = False,
+          editor: str | None = None) -> Path:
     """Render an apply plan to OUT/final.mp4 and OUT/apply-log.json."""
     started = time.perf_counter()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    plan, tm, placed, ctx = build(plan_path, out, library)
+    plan, tm, placed, ctx = build(plan_path, out, library, editor)
     ctx.work_dir.mkdir(parents=True, exist_ok=True)
     recording = Path(plan["recording"]["path"])
     info = _recording_info(recording)
@@ -228,7 +243,8 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
                    "loudness_lufs": output.get("loudness_lufs", -14.0) if audio is not None else None},
         "time_map": tm.to_json(),
         "placements": [{"id": p["id"], "effect": p["effect"], "stage": r.stage, "start_f": r.start_f, "end_f": r.end_f,
-                        "entry": entry, "rule": p.get("rule"), "overrides": p["overrides"]} for p, r, entry in placed],
+                        "entry": entry, "rule": p.get("rule"), "overrides": p["overrides"],
+                        "decorative": p["decorative"]} for p, r, entry in placed],
         "words": ctx.words,
         "frames": frames_log,
         "wall_s": round(time.perf_counter() - started, 1),
@@ -244,7 +260,8 @@ def main(args: Any) -> int:
         print(f"editmetry: apply plan does not exist: {plan_path} / uygulama planı yok: {plan_path}", file=sys.stderr)
         return 2
     try:
-        final = apply(plan_path, Path(args.out), getattr(args, "library", None), bool(getattr(args, "draft", False)))
+        final = apply(plan_path, Path(args.out), getattr(args, "library", None), bool(getattr(args, "draft", False)),
+                      getattr(args, "editor", None))
     except proc.ToolMissing as exc:
         print(f"editmetry: {exc}", file=sys.stderr)
         return 2

@@ -1,0 +1,29 @@
+{
+ "schema": "editmetry.editor/v1",
+ "name": "mono-cut-editor",
+ "title": "Synthetic black-and-white hard-cut editor (test fixture)",
+ "created": "2026-12-06",
+ "sources": [
+  {
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "label": "synthetic 1",
+   "duration_s": 10.0,
+   "fps": 30.0,
+   "width": 1080,
+   "height": 1920,
+   "frames": 300,
+   "frames_seen": 300,
+   "learned": "2026-12-06"
+  }
+ ],
+ "models": {
+  "watch": "watch-model",
+  "interpret": "interpret-model",
+  "final": "final-model"
+ },
+ "counts": {
+  "observation": 0,
+  "candidate": 2,
+  "rule": 0
+ }
+}

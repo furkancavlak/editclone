@@ -1,0 +1,15 @@
+{
+ "schema": "editmetry.used-objects/v1",
+ "editor": "mono-cut-editor",
+ "edits": [
+  {
+   "video": "synthetic",
+   "date": "2026-12-06",
+   "object": "the word 'clock'",
+   "scenes": [
+    "card at 0 s"
+   ]
+  }
+ ],
+ "rejected": []
+}
