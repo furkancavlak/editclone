@@ -20,7 +20,7 @@ from editmetry import paths, proc
 OK, WARN, MISSING = "OK", "WARN", "MISSING"
 # import name -> (distribution, what needs it)
 REQUIRED = {
-    "numpy": ("numpy", "everything"), "cv2": ("opencv-python-headless", "measure, prepare, gates"),
+    "numpy": ("numpy", "everything"), "cv2": ("opencv-python", "measure, prepare, gates"),
     "scenedetect": ("scenedetect", "measure"), "librosa": ("librosa", "measure"), "scipy": ("scipy", "voice"),
     "soundfile": ("soundfile", "voice"), "faster_whisper": ("faster-whisper", "voice, measure, prepare"),
     "jsonschema": ("jsonschema", "verify, library, apply"), "PIL": ("Pillow", "apply (effect recipes), sbs"),
@@ -62,8 +62,8 @@ def check_packages() -> list[dict]:
             out.append(_line(dist, WARN, "optional, not installed: %s" % without, fix, required=False))
     names = {d.metadata["Name"].lower() for d in md.distributions() if d.metadata["Name"]}
     if {"opencv-python", "opencv-python-headless"} <= names:
-        out.append(_line("opencv", WARN, "both opencv-python and opencv-python-headless are installed (another package pulled the second one)",
-                         "if `import cv2` breaks: pip uninstall -y opencv-python opencv-python-headless && pip install opencv-python-headless", required=False))
+        out.append(_line("opencv", WARN, "both opencv-python and opencv-python-headless are installed (an older editmetry asked for the headless one); they share one cv2 folder",
+                         "pip uninstall -y opencv-python-headless opencv-python && pip install -e .", required=False))
     return out
 
 
