@@ -25,10 +25,18 @@ That is one editor and one video. Every rule learned so far is a `candidate` or 
 | Library | `editmetry library list / check / export` | the Editors and Effects shelves; `check` with no folder checks the whole library; `export` copies a record without the reference's pixels |
 | Apply | `editmetry apply apply-plan.json --out OUT` | cuts the recording by a time map, places learned effects on frames or words, applies the owner's preferences, renders `final.mp4` and a per-frame log |
 | Compare | `editmetry sbs A B --out FILE [--diff]` | side by side with labels and frame numbers, optional difference panel |
+| Voice | `editmetry voice prepare <recording> --out DIR` · `voice manual DIR` · `voice apply DIR` | the recording's words chunk by chunk (every take), retakes and hidden restarts found and reviewed, a repeat gate on the cut voice, a listening page, then the kept ranges for `apply` |
+| Gates | `editmetry gates final.mp4` | black, empty and frozen stretches; loudness (-14 LUFS, true peak); sound/picture sync; text readable at phone width. A failing gate exits 1; a gate that could not run says SKIPPED and is never a pass |
 
 The skill (`skill/SKILL.md`) drives the agents: watchers (`skill/references/watcher.md`), effect builders (`skill/references/effect-builder.md`) and the apply planner (`skill/references/apply-planner.md`). Which model does what is set in `skill/models.json` (`watch`, `interpret`, `final`), not in code. The rule everything follows: **where the condition is not seen, do nothing.**
 
-The older numeric path (`measure`, `card`, `plan --auto`, `render`, `check`) still works and gives the agents a map and a cross-check.
+The older numeric path (`measure`, `card`, `plan --auto`, `render`, `check`) still works and gives the agents a map and a cross-check. `check` now fills its hard gates from `editmetry gates` (file, black/frozen, loudness, sync); the gates nothing measures yet stay `skip` and are printed as not checked, and a measure that was not measured on either side no longer counts as "in range".
+
+## Voice chain and gates
+
+Whisper run once over a whole recording swallows retakes: a phrase said twice 0.08 s apart comes out as one long word. `editmetry voice` transcribes chunk by chunk, transcribes every speech island alone, and looks for hidden restarts three ways (a pause inside an island whose halves start alike, a dip inside a stretched word, an island whose own transcript says the same thing twice). It proposes retake cuts that keep the LAST take and never cuts a deliberate double like "very very". A reviewer (an agent) checks the list in `map.md`; after the preview is cut, a repeat gate transcribes it again and refuses to write the listening page while a repeat is left. Pauses are tightened to measured targets (sentence end 0.10 s, comma 0.07 s, inside a sentence 0.06 s), every join sits in silence with a 30 ms fade, and a join that is loud at its edge is widened or dropped. The language is a setting (`--lang`, or detected once); Turkish casing rules apply only to Turkish.
+
+Settings, all optional: `EDITMETRY_WHISPER_MODEL` (default `large-v3-turbo`, never downloaded), `EDITMETRY_WHISPER_DEVICE` (`auto`/`cuda`/`cpu`), `EDITMETRY_CUDA_DLL` (a folder with cuBLAS/cuDNN on Windows), `EDITMETRY_DEEPFILTER` (the DeepFilterNet `deep-filter` program; without it the voice is not denoised and the run says so), `EDITMETRY_EASYOCR_DIR` (EasyOCR weights for the text gate; default `~/.EasyOCR/model`).
 
 ## What it costs
 
@@ -54,7 +62,7 @@ Videos you learn from never leave your computer. A library record holds descript
 
 ## Install
 
-Python 3.12 (`pip install -e .[dev]`), Node.js (`npm install`, for HyperFrames), and FFmpeg on PATH. To use it as a Claude Code skill, copy or link `skill/` to `~/.claude/skills/editmetry/` and run the engine from this checkout. Contracts: `docs/contracts.md` and `schemas/`.
+Python 3.12 (`pip install -e .[dev]`; add `.[ocr]` for the text gate, EasyOCR + PyTorch, and `.[loudness]` for pyloudnorm), Node.js (`npm install`, for HyperFrames), and FFmpeg on PATH. To use it as a Claude Code skill, copy or link `skill/` to `~/.claude/skills/editmetry/` and run the engine from this checkout. Contracts: `docs/contracts.md` and `schemas/`.
 
 ## License
 

@@ -143,10 +143,16 @@ def test_auto_plan_rate_determinism_target_and_removed_silence() -> None:
 def test_false_start_keeps_second_index_and_no_speech() -> None:
     measure, words, card = fixture_documents()
     repeated = deepcopy(words)
+    # the same word said again after a 0.35 s pause: the first take goes, the last one stays
     repeated[0] = {"i": 0, "text": "şey", "start_s": 0.1, "end_s": 0.2, "prob": 1.0}
-    repeated[1] = {"i": 1, "text": "şey", "start_s": 0.4, "end_s": 0.6, "prob": 1.0}
-    plan = auto_plan(measure, repeated, card)
+    repeated[1] = {"i": 1, "text": "şey", "start_s": 0.55, "end_s": 0.7, "prob": 1.0}
+    plan = auto_plan(measure, repeated, card, lang="tr")
     assert plan["segments"][0]["from"]["w"] == 1
+    # the same word twice with no pause ("çok çok") is deliberate and never cut
+    deliberate = deepcopy(words)
+    deliberate[0] = {"i": 0, "text": "çok", "start_s": 0.1, "end_s": 0.3, "prob": 1.0}
+    deliberate[1] = {"i": 1, "text": "çok", "start_s": 0.35, "end_s": 0.6, "prob": 1.0}
+    assert auto_plan(measure, deliberate, card, lang="tr")["segments"][0]["from"]["w"] == 0
     with pytest.raises(ValueError, match="no speech found / konuşma bulunamadı"):
         auto_plan(measure, words[:2], card)
 

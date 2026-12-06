@@ -14,6 +14,7 @@ dependencies = [
   "opencv-python-headless>=4.9",
   "scenedetect>=0.6.4",
   "librosa>=0.10",
+  "scipy",
   "soundfile",
   "faster-whisper>=1.0",
   "jsonschema>=4.20",
@@ -21,6 +22,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# text gate (editmetry gates): EasyOCR, Apache-2.0; pulls PyTorch, BSD-3-Clause. Heavy, so optional.
+ocr = ["easyocr>=1.7"]
+# voice loudness through pyloudnorm (MIT); without it the same BS.1770 algorithm built into editmetry is used
+loudness = ["pyloudnorm>=0.1"]
 
 [project.scripts]
 editmetry = "editmetry.cli:main"

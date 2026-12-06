@@ -9,18 +9,19 @@ You edit ONE recording of the user in the style of ONE learned editor, in five s
 - The used-objects registry `LIB/editors/<editor>/kullanilan-nesneler.json`: the scene objects of our earlier edits (create it with an empty `edits` list if missing).
 - The library effects `LIB/effects/<name>/` (`effect.json`, `notes.md`). Contracts: `docs/contracts.md` section 23.
 
-## Step 1 · Transcript
+## Step 1 · Transcript (voice chain)
 
-1. `python -m editmetry measure <recording> --out REC/measure --lang <code>`.
+1. `python -m editmetry voice prepare <recording> --out REC/voice [--lang <code>] [--script FILE]` -> `REC/voice/words.json` (every take, chunk by chunk), `map.md`, `manual-draft.json`. Do not use `measure` for the transcript: one Whisper pass over a whole recording merges retakes into one long word.
 2. Read every word. Fix ASR errors against what is heard and shown: spelling, names, numbers, merged or missing words. Keep `start_s` / `end_s`; move a time only when the sound proves it. Keep every take, the failed ones too.
 3. Write `REC/words.json` (`editmetry.words/v1`, same `i` order). List your fixes in `kesme.md`.
 
 ## Step 2 · Cut
 
-1. Group words into sentences. Where a sentence was said more than once, keep the best **full** take (complete, fluent, no stumble), usually the last. Drop false starts, repeats, fillers and every silence over 0.3 s.
-2. A kept range starts **2 frames (0.067 s) before** its first word and ends just after its last word; never cut inside a word. Check cut points in the sound level, not only in word times.
-3. Write `REC/kesme.md`: kept raw ranges (raw start-end s, output frames at 30 fps, the words), the output timeline per sentence, what was dropped and why, total output duration, the transcript fixes.
-4. **Cut <-> plan loop.** While writing step 3 you may fine-tune the cut (keep a ~0.5 s breath so a page can settle, hide a jump cut under a page or a leak). Write each tweak under `## plan sonrası ayar` in `kesme.md` with the reason and the new total. Never redo the cut from scratch.
+1. Read `REC/voice/map.md` from start to end: islands (the same sentence twice in a row is a retake), every SUSPICIOUS spot (scans A, B, C), the automatic proposals. Copy `manual-draft.json` to `manual.json`; cut every earlier take (the last full, fluent take stays); repeats that stay on purpose go into `"deliberate"`. Unsure = not cut, listed.
+2. `python -m editmetry voice manual REC/voice` (preview + repeat gate). Fix `manual.json` until the last line is `RESULT: PASSED`. Pauses are tightened by the chain to measured targets; every join sits in silence; never cut inside a word.
+3. The owner listens to `REC/voice/check.html`; their sentence goes to `python -m editmetry voice apply REC/voice --sentence "Voice check: ..."` -> `REC/voice/keep.json` (`editmetry.voice-keep/v1`) and `final-words.json`.
+4. Write `REC/kesme.md`: kept raw ranges (raw start-end s, output frames at 30 fps, the words), the output timeline per sentence, what was dropped and why, total output duration, the transcript fixes. `RESULT: PARTIAL` or any `SKIPPED:` line goes into `kesme.md` and to the owner.
+5. **Cut <-> plan loop.** While writing step 3 you may fine-tune the cut (keep a breath so a block can settle, hide a jump cut under a transition the editor uses). Write each tweak under `## plan sonrası ayar` in `kesme.md` with the reason and the new total. You may only drop more than `keep.json` keeps, never re-add a cut take. Never redo the cut from scratch.
 
 ## Step 3 · Scene plan (then STOP)
 
@@ -52,12 +53,14 @@ Layout of `sahne-plani.md`:
 ## Step 4 · Edit (only after the owner's yes)
 
 1. Generate the `2 üretilen varlık` assets with the prompts in the approved plan (or take them from the shelf), cut them out, look at each one; ask the owner for the `1` items.
-2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`): `keep` = the ranges in `kesme.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects (light leaks, settle-out / push-in, captions with text fixes) and for this video's new page and chest scenes (a new effect record built with `references/effect-builder.md` in the editor's page world; `draft` / `this_clip_only`, set `allow` to match). Every placement names its rule (`rule`) and its words (`at_word`).
+2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`): `keep` = the ranges of `REC/voice/keep.json` plus the tweaks in `kesme.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects (light leaks, settle-out / push-in, captions with text fixes) and for this video's new page and chest scenes (a new effect record built with `references/effect-builder.md` in the editor's page world; `draft` / `this_clip_only`, set `allow` to match). Every placement names its rule (`rule`) and its words (`at_word`).
 3. `python -m editmetry apply apply-plan.json --out OUT --draft`; fix every error it names; then render without `--draft`.
 4. Look at the frames: every block change, every state change, every cut, the punch window (no half-cut text). Compare with the approved plan; fix and render again.
 5. `python -m editmetry sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4`.
 
 ## Step 5 · Check (before the owner sees it)
+
+First the machine gates: `python -m editmetry gates OUT/final.mp4 [--lang <code>]`. A failing gate (exit 1) is fixed and the edit rendered again; a `SKIPPED` gate is not a pass, name it to the owner.
 
 Watch `OUT/final.mp4` frame by frame (`python -m editmetry prepare` strips or extracted frames; look at every scene). For every scene object answer:
 

@@ -40,6 +40,11 @@ UNITS = {
 
 _ZOOM_KINDS = {"punch_in", "slow_push", "pull_out"}
 
+# A median over an empty list is None. For these two, None on BOTH sides means "none found on either side" (the counts
+# zooms_per_10s / caption groups were measured and are zero), which is agreement. For every other measure None means
+# "not measured" (no speech, no shots), and two unmeasured values are not evidence that the edit matches.
+_NONE_MEANS_NONE_FOUND = {"zoom_scale_median", "caption_words_per_group"}
+
 
 def _percentile(values: Iterable[float], fraction: float) -> float | None:
     ordered = sorted(float(value) for value in values)
@@ -150,8 +155,14 @@ def _metric_confidence(measure: dict, metric_id: str) -> float:
     return sum(confidences) / len(confidences) if confidences else 0.0
 
 
+def not_measured(items: list[dict]) -> list[str]:
+    """ids of compared measures that are out of range only because one or both sides were not measured"""
+    return [item["id"] for item in items if not item["in_range"] and (item["ref"] is None or item["out"] is None)]
+
+
 def compare(ref: dict, out: dict, tolerances: dict[str, float]) -> list[dict]:
-    """Compare two measure documents using per-metric absolute tolerances."""
+    """Compare two measure documents using per-metric absolute tolerances. A value missing on one side is out of range;
+    missing on both sides is out of range too, except for medians whose count is zero on both sides."""
     ref_values = metrics(ref)
     out_values = metrics(out)
     result = []
@@ -160,7 +171,7 @@ def compare(ref: dict, out: dict, tolerances: dict[str, float]) -> list[dict]:
         out_value = out_values[metric_id]
         tolerance = max(float(tolerances.get(metric_id, FLOORS[metric_id])), FLOORS[metric_id])
         if ref_value is None or out_value is None:
-            in_range = ref_value is None and out_value is None
+            in_range = ref_value is None and out_value is None and metric_id in _NONE_MEANS_NONE_FOUND
         else:
             in_range = abs(ref_value - out_value) <= tolerance + 1e-12
         result.append(
