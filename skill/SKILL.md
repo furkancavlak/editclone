@@ -37,14 +37,16 @@ Pick the agent model from these names (for example `claude-opus-5-5` -> `opus`).
 
 What never goes into a record that can be shared: the reference's pixels, sound, music or fonts. Comparison images live in `evidence/` and `compare/`, which every export skips (`python -m editmetry library export`).
 
-## Apply (to the user's recording)
+## Apply (to the user's recording): four steps, one gate
 
-1. **Measure** the recording: `python -m editmetry measure <recording> --out REC` (words with times).
-2. **Plan** (model `interpret`, brief `references/apply-planner.md`): read the editor's `rules.json`, `style.md`, `overrides.json`, and each effect's `notes.md` "Where" section; walk the recording's words and write `apply-plan.json` (`editmetry.apply-plan/v1`): which ranges of the recording are kept (time map) and which effect is placed where (`at_f` or a word index) with which parameters. Every placement names the rule it follows. Where no rule's condition is seen, nothing is placed.
-3. **Compose**: `python -m editmetry apply apply-plan.json --out OUT` -> `OUT/final.mp4`, `OUT/apply-log.json` (what was drawn on every frame). Captions are burnt in before picture transforms, so they move with the picture; owner overrides are applied on top of the plan.
-4. **Side by side**: `python -m editmetry sbs <reference or previous version> OUT/final.mp4 --out OUT/side-by-side.mp4 [--diff]`, show it to the owner, fix the plan, compose again.
+The owner's order, never merged or reordered: **1 transcript -> 2 cut -> 3 scene plan -> owner approves -> 4 edit.** Model `interpret`, brief `references/apply-planner.md`. Work folder `REC/` per recording. Never modify the raw files.
 
-Today a plan for a recording the editor has never seen is written by the planner agent from the rules; the engine checks and renders it. A rule-based planner for apply plans does not exist yet.
+1. **Transcript.** `python -m editmetry measure <recording> --out REC/measure --lang <code>` -> `REC/measure/words.json`. Write `REC/words.json`: the same words and times with ASR errors fixed against what is heard and shown (spelling, names, numbers, missing words). Keep the times.
+2. **Cut.** Best full take per sentence; drop false starts, repeats, fillers and silences over 0.3 s; a cut sits 2 frames before a word, never inside one. Write `REC/kesme.md`: kept raw ranges, the resulting output timeline per sentence, what was dropped and why, total duration.
+3. **Scene plan.** Write `REC/sahne-plani.md` by the editor's own thinking order (`neden.md` and `design-language.md` in the editor record, when present): this video's single object, then per sentence the surface, the object, its state changes on which words, the rule that says so, what stays on the face. Then **STOP**: show the owner the summary at the top of the file and wait. No `apply-plan.json` before the owner's yes.
+4. **Edit.** From the approved plan only: `apply-plan.json` (`editmetry.apply-plan/v1`) -> `python -m editmetry apply apply-plan.json --out OUT --draft`, fix every error -> render -> look at frames at every block change, state change and cut -> fix -> `python -m editmetry sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4` for the owner.
+
+**Alphabet, not content.** Learned effects are letters: light leak, settle-out / push-in, captions, word fade-in, the page world (paper, sun, ink, fonts), motion curves. What a reference video drew on its pages (a folder, a staircase line, list icons, a product, `%`/`$` glyphs) belongs to that video and is never reused. A new recording gets its scenes designed from its own script; a page effect whose content came from a reference (for example `card-list-page`, `path-metaphor-page`) may lend its world and motion, never its objects.
 
 ## Cost (measured)
 
