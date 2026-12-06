@@ -1,0 +1,97 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.gates-report/v1",
+ "type": "object",
+ "description": "editmetry gates on a finished video; a skipped gate is never a pass",
+ "properties": {
+  "schema": {
+   "const": "editmetry.gates-report/v1"
+  },
+  "video": {
+   "type": "string"
+  },
+  "lufs_target": {
+   "type": "number"
+  },
+  "tolerance": {
+   "type": "number",
+   "minimum": 0
+  },
+  "result": {
+   "enum": [
+    "PASSED",
+    "FAILED",
+    "INCOMPLETE"
+   ]
+  },
+  "failed": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "skipped": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "gates": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "enum": [
+       "black_frozen",
+       "loudness",
+       "sync",
+       "text"
+      ]
+     },
+     "status": {
+      "enum": [
+       "passed",
+       "failed",
+       "skipped"
+      ]
+     },
+     "summary": {
+      "type": "string"
+     },
+     "numbers": {
+      "type": "object"
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "seconds": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "name",
+     "status",
+     "summary",
+     "numbers",
+     "reasons"
+    ]
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "video",
+  "lufs_target",
+  "tolerance",
+  "result",
+  "failed",
+  "skipped",
+  "gates"
+ ],
+ "additionalProperties": false
+}

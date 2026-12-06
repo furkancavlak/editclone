@@ -1,0 +1,96 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.used-objects/v1",
+ "type": "object",
+ "description": "scene objects of OUR finished (and rejected) edits in one editor's style",
+ "properties": {
+  "schema": {
+   "const": "editmetry.used-objects/v1"
+  },
+  "editor": {
+   "type": "string",
+   "pattern": "^[a-z0-9_-]+$"
+  },
+  "note": {
+   "type": "string"
+  },
+  "edits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     },
+     "object": {
+      "type": "string",
+      "minLength": 1
+     },
+     "scenes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "why_rejected": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "video",
+     "date",
+     "object",
+     "scenes"
+    ]
+   }
+  },
+  "rejected": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "video": {
+      "type": "string",
+      "minLength": 1
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     },
+     "object": {
+      "type": "string",
+      "minLength": 1
+     },
+     "scenes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "why_rejected": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "video",
+     "date",
+     "object",
+     "scenes"
+    ]
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "editor",
+  "edits"
+ ],
+ "additionalProperties": false
+}

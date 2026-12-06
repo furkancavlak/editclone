@@ -1,0 +1,18 @@
+{
+ "schema": "editmetry.voice-keep/v1",
+ "inputs": [
+  "take 1.mov"
+ ],
+ "keep": [
+  {
+   "input": 0,
+   "raw_start_s": 0.42,
+   "raw_end_s": 3.91
+  },
+  {
+   "input": 0,
+   "raw_start_s": 5.12,
+   "raw_end_s": 9.3
+  }
+ ]
+}

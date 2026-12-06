@@ -1,0 +1,224 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.planner-inputs/v1",
+ "type": "object",
+ "description": "one editor's taste for the apply planner, written by editmetry brief --editor",
+ "properties": {
+  "schema": {
+   "const": "editmetry.planner-inputs/v1"
+  },
+  "editor": {
+   "type": "string",
+   "pattern": "^[a-z0-9_-]+$"
+  },
+  "title": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "record": {
+   "type": "string"
+  },
+  "counts": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "profile": {
+   "type": "object",
+   "properties": {
+    "read_first": {},
+    "thinking_order": {},
+    "sentence_jobs": {},
+    "surfaces": {},
+    "structure": {},
+    "budget": {},
+    "alphabet": {},
+    "reference_content": {},
+    "assets": {},
+    "checks": {},
+    "never": {}
+   },
+   "required": [
+    "read_first",
+    "thinking_order",
+    "sentence_jobs",
+    "surfaces",
+    "structure",
+    "budget",
+    "alphabet",
+    "reference_content",
+    "assets",
+    "checks",
+    "never"
+   ],
+   "additionalProperties": false
+  },
+  "field_origin": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "missing": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "read_first",
+     "thinking_order",
+     "sentence_jobs",
+     "surfaces",
+     "structure",
+     "budget",
+     "alphabet",
+     "reference_content",
+     "assets",
+     "checks",
+     "never"
+    ]
+   }
+  },
+  "legacy": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "read_first",
+     "thinking_order",
+     "sentence_jobs",
+     "surfaces",
+     "structure",
+     "budget",
+     "alphabet",
+     "reference_content",
+     "assets",
+     "checks",
+     "never"
+    ]
+   }
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "effects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$"
+     },
+     "in_library": {
+      "type": "boolean"
+     },
+     "title": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "class": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "verdict": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "usable": {
+      "type": "boolean"
+     },
+     "why_not": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "in_library",
+     "usable",
+     "why_not"
+    ]
+   }
+  },
+  "overrides": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "design": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "used_objects": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "objects": {
+     "type": "array"
+    },
+    "rejected": {
+     "type": "array"
+    }
+   },
+   "required": [
+    "file",
+    "objects",
+    "rejected"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "editor",
+  "record",
+  "profile",
+  "field_origin",
+  "missing",
+  "legacy",
+  "rules",
+  "effects",
+  "overrides",
+  "design",
+  "used_objects"
+ ],
+ "additionalProperties": false
+}

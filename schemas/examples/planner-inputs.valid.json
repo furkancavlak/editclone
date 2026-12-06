@@ -1,0 +1,178 @@
+{
+ "schema": "editmetry.planner-inputs/v1",
+ "editor": "mono-cut-editor",
+ "title": "Synthetic black-and-white hard-cut editor (test fixture)",
+ "record": "editors/mono-cut-editor",
+ "counts": {
+  "observation": 0,
+  "candidate": 2,
+  "rule": 0
+ },
+ "sources": [
+  {
+   "label": "synthetic 1",
+   "duration_s": 10.0,
+   "width": 1080,
+   "height": 1920
+  }
+ ],
+ "profile": {
+  "read_first": [
+   "style.md",
+   "why.md"
+  ],
+  "thinking_order": [
+   "Read the script and mark every sentence end.",
+   "Cut hard on every sentence end; no transition of any kind.",
+   "Grade every shot to black and white.",
+   "When a sentence names a concrete thing, put that one noun as a bold white word on a black card for 12 frames after the cut.",
+   "Check never[] on every block."
+  ],
+  "sentence_jobs": [
+   "statement",
+   "question",
+   "names a thing"
+  ],
+  "surfaces": [
+   {
+    "id": "speaker_full_frame",
+    "use_for": [
+     "statement",
+     "question"
+    ],
+    "note": "untouched framing"
+   },
+   {
+    "id": "black_word_card",
+    "use_for": [
+     "names a thing"
+    ],
+    "note": "one word, 12 frames"
+   }
+  ],
+  "structure": {
+   "opening": "black word card with the topic noun",
+   "cuts": "hard only",
+   "ending": "hard cut to black"
+  },
+  "budget": {
+   "word_cards_per_minute_max": 6,
+   "words_per_card": 1
+  },
+  "alphabet": [
+   "mono-grade",
+   "hard_cut"
+  ],
+  "reference_content": [
+   "the words on the reference videos' cards belong to those videos"
+  ],
+  "assets": {
+   "kinds": [
+    "none"
+   ],
+   "look": "black and white, high contrast",
+   "drawn_only": [
+    "a single word set in a bold grotesk"
+   ]
+  },
+  "checks": [
+   "Is every frame without colour?",
+   "Is every cut hard, with no blended frame?"
+  ],
+  "never": [
+   "colour",
+   "dissolves",
+   "zooms",
+   "music"
+  ]
+ },
+ "field_origin": {
+  "read_first": "design.json planner.read_first",
+  "thinking_order": "design.json planner.thinking_order",
+  "sentence_jobs": "design.json planner.sentence_jobs",
+  "surfaces": "design.json planner.surfaces",
+  "structure": "design.json planner.structure",
+  "budget": "design.json planner.budget",
+  "alphabet": "design.json planner.alphabet",
+  "reference_content": "design.json planner.reference_content",
+  "assets": "design.json planner.assets",
+  "checks": "design.json planner.checks",
+  "never": "design.json planner.never"
+ },
+ "missing": [],
+ "legacy": [],
+ "rules": [
+  {
+   "id": "r01",
+   "status": "candidate",
+   "title": "Hard cut at every sentence end",
+   "does": {
+    "element": "hard_cut",
+    "params": {}
+   },
+   "when": [
+    {
+     "signal": "sentence_end"
+    }
+   ],
+   "not_when": [],
+   "limits": {
+    "cooldown_f": 0,
+    "max_per_min": 60
+   },
+   "note": "",
+   "support": {
+    "videos": 1,
+    "times": 2,
+    "opportunities": 2
+   }
+  },
+  {
+   "id": "r02",
+   "status": "candidate",
+   "title": "Every shot graded to black and white",
+   "does": {
+    "element": "effect:mono-grade",
+    "params": {}
+   },
+   "when": [
+    {
+     "signal": "sentence_start"
+    }
+   ],
+   "not_when": [],
+   "limits": {
+    "cooldown_f": 0,
+    "max_per_min": 60
+   },
+   "note": "",
+   "support": {
+    "videos": 1,
+    "times": 2,
+    "opportunities": 2
+   }
+  }
+ ],
+ "effects": [
+  {
+   "name": "mono-grade",
+   "in_library": true,
+   "title": "Black and white grade",
+   "kind": "transform",
+   "class": "redrawable",
+   "status": "draft",
+   "verdict": "this_clip_only",
+   "usable": false,
+   "why_not": "draft: only with allow.draft"
+  }
+ ],
+ "overrides": null,
+ "design": "design.json",
+ "used_objects": {
+  "file": "used-objects.json",
+  "objects": [
+   "the word 'clock'"
+  ],
+  "rejected": []
+ }
+}

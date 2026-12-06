@@ -29,6 +29,11 @@ NAMES = (
     "editor-effects",
     "overrides",
     "apply-plan",
+    "voice-keep",
+    "gates-report",
+    "design",
+    "used-objects",
+    "planner-inputs",
 )
 
 _GATE_IDS = (

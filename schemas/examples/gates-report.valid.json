@@ -1,0 +1,46 @@
+{
+ "schema": "editmetry.gates-report/v1",
+ "video": "final.mp4",
+ "lufs_target": -14.0,
+ "tolerance": 1.0,
+ "result": "INCOMPLETE",
+ "failed": [],
+ "skipped": [
+  "text"
+ ],
+ "gates": [
+  {
+   "name": "black_frozen",
+   "status": "passed",
+   "summary": "no black, empty or frozen stretch",
+   "numbers": {},
+   "reasons": [],
+   "seconds": 1.2
+  },
+  {
+   "name": "loudness",
+   "status": "passed",
+   "summary": "-14.1 LUFS, true peak -1.6 dBTP",
+   "numbers": {
+    "lufs": -14.1
+   },
+   "reasons": []
+  },
+  {
+   "name": "sync",
+   "status": "passed",
+   "summary": "streams agree",
+   "numbers": {},
+   "reasons": []
+  },
+  {
+   "name": "text",
+   "status": "skipped",
+   "summary": "SKIPPED: OCR model missing",
+   "numbers": {},
+   "reasons": [
+    "easyocr not installed"
+   ]
+  }
+ ]
+}

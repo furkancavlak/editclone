@@ -96,3 +96,16 @@ def test_apply_editor_choice_must_agree_with_the_plan():
         choose_editor({"editor": OPPOSITE}, FIXTURE, "another-editor")
     with pytest.raises(ValueError, match="not in the library"):
         choose_editor({}, FIXTURE, "another-editor")
+
+
+def test_planner_inputs_match_their_schema_and_library_check_reads_the_profile(tmp_path: Path):
+    from editmetry import schema
+
+    assert schema.errors(profile.planner_inputs(FIXTURE, OPPOSITE), "planner-inputs") == []
+    library = tmp_path / "lib"
+    shutil.copytree(FIXTURE, library)
+    design = library / "editors" / OPPOSITE / "design.json"
+    doc = json.loads(design.read_text(encoding="utf-8"))
+    doc["planner"]["surfaces"] = [{"use_for": ["statement"]}]
+    design.write_text(json.dumps(doc), encoding="utf-8")
+    assert any(line.startswith(f"editors/{OPPOSITE}: design.json.planner.surfaces[0]") for line in check_library(library))

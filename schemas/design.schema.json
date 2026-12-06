@@ -1,0 +1,132 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.design-language",
+ "type": "object",
+ "description": "optional design.json of an editor record: the editor's design language; free-form keys plus the planner block",
+ "properties": {
+  "schema": {
+   "type": "string",
+   "pattern": "^editmetry\\.design-language/v[0-9]+$"
+  },
+  "editor": {
+   "type": "string",
+   "pattern": "^[a-z0-9_-]+$"
+  },
+  "planner": {
+   "type": "object",
+   "description": "what the apply planner reads about this editor (contracts section 24); every key optional, a missing key is reported by editmetry brief",
+   "properties": {
+    "read_first": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "thinking_order": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "sentence_jobs": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "surfaces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]+$"
+       },
+       "use_for": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "note": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "use_for"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "structure": {
+     "type": "object"
+    },
+    "budget": {
+     "type": "object"
+    },
+    "alphabet": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "reference_content": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "assets": {
+     "type": "object",
+     "properties": {
+      "kinds": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "look": {
+       "type": "string"
+      },
+      "drawn_only": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "never": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "editor"
+ ]
+}

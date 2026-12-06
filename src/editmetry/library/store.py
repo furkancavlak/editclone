@@ -263,6 +263,18 @@ def _optional_editor_files(record_dir: Path, editor: dict, source_frames: dict[s
             effect = item.get("effect") if isinstance(item, dict) else None
             if isinstance(effect, str) and effects_shelf is not None and not (effects_shelf / effect / "effect.json").is_file():
                 found.append(f"overrides.json.overrides[{index}].effect: effect {effect!r} is not in the library")
+    for filename, schema_name in (("design.json", "design"), ("used-objects.json", "used-objects"), ("kullanilan-nesneler.json", "used-objects")):
+        path = record_dir / filename
+        if not path.is_file():
+            continue
+        try:
+            doc = _read_object(path)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            found.append(f"{filename}: cannot read: {exc}")
+            continue
+        found.extend(f"{filename}.{problem}" for problem in schema_errors(doc, schema_name))
+        if doc.get("editor") != editor.get("name"):
+            found.append(f"{filename}.editor: must equal editor.json name")
     return found
 
 
