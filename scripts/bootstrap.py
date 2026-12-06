@@ -332,7 +332,10 @@ def step_engine(cfg: dict, extras: list[str], force: bool) -> list[str]:
         return extras
     vpy = venv_python()
     env = child_env(cfg)
-    say("installing the engine and its packages (first time: several hundred MB, a few minutes)")
+    if cfg.get("engine_fp"):
+        say("linking the engine to this plugin folder (after an update: seconds, more if its packages changed)")
+    else:
+        say("installing the engine and its packages (first time: about 450 MB of downloads, a few minutes)")
     run([vpy, "-m", "pip", "install", "--upgrade", "--progress-bar", "off", "pip", "setuptools>=68", "wheel"], env=env,
         show=_pip_line)
     if "ocr" in extras and sys.platform.startswith("linux") and platform.machine().lower() in ("x86_64", "amd64"):
@@ -798,7 +801,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.dev and "dev" not in extras:
             extras.append("dev")
         free = shutil.disk_usage(home()).free / 1e9
-        if free < 6:
+        if free < 6 and not cfg.get("engine_fp"):
             say("warning: only %.1f GB free at %s; the first setup needs about 4-5 GB" % (free, home()))
         cfg["ready"] = False
         step_venv(cfg)
