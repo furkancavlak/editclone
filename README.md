@@ -80,7 +80,7 @@ In Claude Code:
 /plugin install editmetry@editmetry
 ```
 
-Then just ask Claude, in your own words: "learn this editor from these finished videos: ...", "edit my raw recording with <editor name>". On first use Claude sets everything up by itself (about 3-4 GB of downloads, usually 10-30 minutes, once); you never open a terminal. If a system tool needs your permission (for example FFmpeg on Linux), Claude shows you the one command to run.
+Then just ask Claude, in your own words: "learn this editor from these finished videos: ...", "edit my raw recording with <editor name>". On first use Claude sets everything up by itself (about 2.5 GB of downloads, 4-5 GB of disk, 15-45 minutes depending on the connection, once; ~1.1 GB more with an NVIDIA GPU); you never open a terminal. If a system tool needs your permission (for example FFmpeg on Linux), Claude shows you the one command to run.
 
 What the setup puts on your computer: a Python environment with the engine in `~/.editmetry/` (portable Node.js there too when yours is missing or old), FFmpeg through winget (Windows) or Homebrew (macOS) when missing, HyperFrames and its headless Chrome, the speech model (faster-whisper large-v3-turbo) in the Hugging Face cache, OCR weights for the text gate, and your library in `~/editmetry-library`. Speech uses your NVIDIA GPU only when a test transcription on it works; otherwise the CPU (same words, slower). `editmetry where` shows every path; `editmetry setup` can be run again at any time and skips what is already there.
 

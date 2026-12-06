@@ -74,7 +74,7 @@ Claude Code içinde:
 /plugin install editmetry@editmetry
 ```
 
-Sonra Claude'a kendi cümlenle söyle: "bu bitmiş videolardan editörü öğren: ...", "ham kaydımı <editör adı> ile editle". İlk kullanımda Claude her şeyi kendisi kurar (yaklaşık 3-4 GB indirme, genelde 10-30 dakika, bir kez); terminal açman gerekmez. Bir sistem aracı senin iznini isterse (örneğin Linux'ta FFmpeg), Claude sana çalıştıracağın tek komutu gösterir.
+Sonra Claude'a kendi cümlenle söyle: "bu bitmiş videolardan editörü öğren: ...", "ham kaydımı <editör adı> ile editle". İlk kullanımda Claude her şeyi kendisi kurar (yaklaşık 2,5 GB indirme, 4-5 GB disk, bağlantıya göre 15-45 dakika, bir kez; NVIDIA GPU varsa ~1,1 GB daha); terminal açman gerekmez. Bir sistem aracı senin iznini isterse (örneğin Linux'ta FFmpeg), Claude sana çalıştıracağın tek komutu gösterir.
 
 Kurulumun bilgisayara koydukları: `~/.editmetry/` altında motorun Python ortamı (Node.js yoksa ya da eskiyse taşınabilir Node da oraya), FFmpeg yoksa winget (Windows) ya da Homebrew (macOS) ile, HyperFrames ve başsız Chrome'u, Hugging Face önbelleğine konuşma modeli (faster-whisper large-v3-turbo), yazı kapısı için OCR ağırlıkları ve `~/editmetry-library` altında kütüphanen. Konuşma, NVIDIA GPU'da yalnız orada bir deneme yazıya dökme çalışırsa koşar; yoksa işlemcide (aynı kelimeler, daha yavaş). `editmetry where` bütün yolları gösterir; `editmetry setup` her zaman yeniden çalıştırılabilir ve var olanı atlar.
 

@@ -68,8 +68,8 @@ def main(argv: list[str]) -> int:
     if cmd == "where":
         return B.main(["--check"])
     if not B.venv_python().is_file():
-        print("%s is not set up on this computer yet. Run `%s setup` first (one time; it downloads about 3-4 GB and "
-              "takes 10-30 minutes; run it in the background)." % (P.DISPLAY, P.PACKAGE), file=sys.stderr)
+        print("%s is not set up on this computer yet. Run `%s setup` first (one time; it downloads about 2.5 GB and "
+              "takes 15-45 minutes; run it in the background)." % (P.DISPLAY, P.PACKAGE), file=sys.stderr)
         return NOT_SET_UP
     if not B.is_installed():
         print("[%s] the plugin changed since the last setup; updating the environment first" % P.PACKAGE, file=sys.stderr)

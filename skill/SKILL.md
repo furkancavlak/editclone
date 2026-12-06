@@ -27,8 +27,9 @@ The user only talks; you do the setup. Do not ask them to open a terminal.
 
 1. Run `editmetry doctor`. If its last line is `RESULT: READY`, skip to the user's request.
 2. Otherwise (or when it exits 3 "not set up"), tell the user in one line, then start the setup **in the background** (Bash tool with `run_in_background`; it outlives the 10-minute limit of a foreground command):
-   - first time: "Setting up Editmetry on this computer, once: about 3-4 GB of downloads (speech model, Python packages, a headless Chrome; plus ~1.2 GB of GPU libraries when an NVIDIA GPU is present), usually 10-30 minutes."
+   - first time: "Setting up Editmetry on this computer, once: about 2.5 GB of downloads (speech model, Python packages, a headless Chrome; plus ~1.1 GB of GPU libraries when an NVIDIA GPU is present) and 4-5 GB of disk; 15-45 minutes depending on the connection."
    - `editmetry setup`
+   Before that, if the disk has less than about 6 GB free, say so: the setup stops with a clear message when space runs out.
    While it runs you may read the user's files and plan; do not start engine commands. When it finishes, read its last lines.
 3. Its last line says what happened:
    - `SETUP: READY` -> continue with the user's request.

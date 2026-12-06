@@ -569,12 +569,34 @@ def step_node(cfg: dict) -> None:
         if not _hyperframes_works(node, env):
             raise StepError("HyperFrames did not install into %s" % (ROOT / "node_modules"))
         say("hyperframes: %s" % hyperframes_installed())
+    step_chrome(node, env)
+
+
+def _chrome_path(node: str, env: dict) -> str:
     r = run([node, hyperframes_cli(), "browser", "path"], check=False, capture=True, env=env, timeout=120)
-    if r.returncode != 0 or not any(os.path.isfile(ln.strip()) for ln in r.stdout.splitlines()):
-        say("downloading the headless Chrome HyperFrames renders with (~100 MB)")
-        run([node, hyperframes_cli(), "browser", "ensure"], env=env)
-    else:
-        say("chrome: ready")
+    found = [ln.strip() for ln in r.stdout.splitlines() if ln.strip() and os.path.isfile(ln.strip())]
+    return found[0] if r.returncode == 0 and found else ""
+
+
+def step_chrome(node: str, env: dict) -> None:
+    """HyperFrames' pinned chrome-headless-shell (same pixels on every computer, the fast capture path).
+    `browser path` also accepts an installed desktop Chrome; that one renders too, so it is the fallback."""
+    have = _chrome_path(node, env)
+    if "chrome-headless-shell" in have:
+        say("chrome: %s" % have)
+        return
+    for attempt in (1, 2, 3):
+        say("downloading the headless Chrome HyperFrames renders with (~130 MB)%s" % ("" if attempt == 1 else ", try %d" % attempt))
+        if run([node, hyperframes_cli(), "browser", "ensure"], env=env, check=False, show=lambda ln: "fail" in ln.lower()) == 0:
+            have = _chrome_path(node, env)
+            if "chrome-headless-shell" in have:
+                say("chrome: %s" % have)
+                return
+    if have:
+        say("chrome: the headless Chrome did not download; HyperFrames will use the installed Chrome (%s); renders work, "
+            "slower; `editmetry setup` tries the download again" % have)
+        return
+    raise StepError("no Chrome for HyperFrames: the download failed and no installed Chrome was found (network?); run setup again")
 
 
 # ---------------------------------------------------------------- 7-9 models and the speech device
@@ -603,6 +625,9 @@ def step_speech(cfg: dict) -> None:
     if r.stdout.startswith("1"):
         say("speech model: present (%s)" % r.stdout.split(" ", 1)[1].strip())
         return
+    free = shutil.disk_usage(home()).free / 1e9
+    if free < 2.5:
+        raise StepError("the speech model needs ~1.6 GB and only %.1f GB is free; free some disk space and run setup again" % free)
     say("downloading the speech model (faster-whisper large-v3-turbo, ~1.6 GB; once)")
     _venv_script(cfg, SPEECH_CODE)
 
@@ -631,13 +656,22 @@ def step_gpu(cfg: dict, allow_cuda_libs: bool, force: bool) -> None:
         return
     devices = int((r.stdout.split() or ["0"])[0]) if r.returncode == 0 else 0
     device = "cpu"
+    retry_later = False   # a decision forced by a network error or a full disk is not remembered
     if devices:
         test = _venv_script(cfg, GPU_CODE, extra={key: "cuda"}, check=False, capture=True, timeout=900)
         if test.returncode != 0 and allow_cuda_libs and not MAC:
-            say("a GPU is here but its CUDA libraries are missing: installing cuBLAS and cuDNN into the environment (~1.2 GB)")
-            run([venv_python(), "-m", "pip", "install", "--progress-bar", "off", "nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"],
-                env=child_env(cfg), show=_pip_line, check=False)
-            test = _venv_script(cfg, GPU_CODE, extra={key: "cuda"}, check=False, capture=True, timeout=900)
+            free = shutil.disk_usage(home()).free / 1e9
+            if free < 5:
+                say("a GPU is here but its CUDA libraries are missing, and only %.1f GB is free (they need ~2.5 GB while "
+                    "installing): skipping them; free some space and run setup again to use the GPU" % free)
+                retry_later = True
+            else:
+                say("a GPU is here but its CUDA libraries are missing: installing cuBLAS and cuDNN into the environment (~1.1 GB)")
+                if run([venv_python(), "-m", "pip", "install", "--progress-bar", "off", "--no-cache-dir", "nvidia-cublas-cu12",
+                        "nvidia-cudnn-cu12>=9,<10"], env=child_env(cfg), show=_pip_line, check=False) != 0:
+                    say("the CUDA libraries did not download (network?); run setup again to retry")
+                    retry_later = True
+                test = _venv_script(cfg, GPU_CODE, extra={key: "cuda"}, check=False, capture=True, timeout=900)
         if test.returncode == 0 and "DEVICE cuda" in test.stdout:
             device = "cuda"
         else:
@@ -647,7 +681,7 @@ def step_gpu(cfg: dict, allow_cuda_libs: bool, force: bool) -> None:
         env.pop(key, None)          # the engine's default 'auto' tries the GPU first
     else:
         env[key] = "cpu"            # skip a GPU attempt that is known to fail
-    cfg["gpu"] = {"sig": sig, "device": device}
+    cfg["gpu"] = {"sig": "" if retry_later else sig, "device": device}
     say("speech device: %s" % device)
 
 
