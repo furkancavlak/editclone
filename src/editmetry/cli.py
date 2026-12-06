@@ -35,6 +35,9 @@ COMMANDS: dict[str, tuple[str, str]] = {
     # apply learned effects (docs/contracts.md, section 23)
     "apply": ("editmetry.apply.compose", "main"),
     "sbs": ("editmetry.apply.sbs", "main"),
+    # the recording's voice chain and the finished-video gates
+    "voice": ("editmetry.voice.steps", "main"),
+    "gates": ("editmetry.gates.run", "main"),
 }
 
 
@@ -131,6 +134,43 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--diff", action="store_true", help="add a third panel: absolute difference x4")
     s.add_argument("--range", default=None, metavar="A-B", help="only frames A..B-1")
     s.add_argument("--font", default=None, metavar="FILE", help="label font file (default: a system font)")
+
+    s = sub.add_parser("voice", help="the recording's voice: chunked transcript, retakes found and reviewed, repeat gate, kept ranges")
+    vs = s.add_subparsers(dest="step", required=True, metavar="step")
+    v = vs.add_parser("prepare", help="denoise, transcribe chunk by chunk, find islands, retakes and hidden restarts; write map.md and manual-draft.json")
+    v.add_argument("inputs", nargs="+", metavar="recording", help="recording(s) (video or audio); several are joined with 0.5 s of silence")
+    v.add_argument("--out", required=True, metavar="DIR", help="work folder of the voice chain")
+    v.add_argument("--lang", default="auto", help="speech language code, e.g. tr, en (default: detect once)")
+    v.add_argument("--script", default=None, metavar="FILE", help="the script, if there is one: small confidence bonus, and the repeat gate counts phrases against it")
+    v.add_argument("--denoise", choices=["light", "normal", "strong", "off"], default="normal", help="DeepFilterNet limit (skipped with a note when not installed)")
+    v.add_argument("--lufs", type=float, default=-23.0, help="flat gain target of the working voice")
+    v.add_argument("--model", default=None, help="faster-whisper model name or folder (default large-v3-turbo; never downloaded)")
+    v.add_argument("--fast", action="store_true", help="skip the hidden-restart scans A/B/C (reported as SKIPPED)")
+    v.add_argument("--fresh", action="store_true", help="ignore cached results and start over")
+    v = vs.add_parser("manual", help="render the reviewed retake list, run the repeat gate on the preview, write check.html")
+    v.add_argument("dir", metavar="DIR")
+    v.add_argument("--list", default=None, metavar="FILE", help="reviewed list (default DIR/manual.json)")
+    v.add_argument("--draft", action="store_true", help="use the automatic draft (DIR/manual-draft.json) instead of manual.json")
+    v.add_argument("--fast", action="store_true", help="join gate on energy only, no Whisper re-check (reported as SKIPPED)")
+    v = vs.add_parser("apply", help="apply the owner's choices: final.wav, final-words.json and keep.json")
+    v.add_argument("dir", metavar="DIR")
+    v.add_argument("--choices", default=None, metavar="FILE", help="choices.json downloaded from check.html (default DIR/choices.json if present)")
+    v.add_argument("--sentence", default=None, help='the sentence check.html writes: "Voice check: 3, 19 wrong; 86 cut too."')
+    v.add_argument("--lufs", type=float, default=-23.0)
+    v.add_argument("--fast", action="store_true", help="no Whisper re-check, words mapped through the cut map (reported as SKIPPED)")
+    v.add_argument("--source-words", action="store_true", help="map the source words through the cuts instead of transcribing the cut voice")
+
+    s = sub.add_parser("gates", help="run the finished-video gates: black/frozen, loudness, sync, text readable on a phone")
+    s.add_argument("video")
+    s.add_argument("--lufs", type=float, default=-14.0, help="loudness target (default -14)")
+    s.add_argument("--tolerance", type=float, default=1.0, help="loudness tolerance in LU (default 1)")
+    s.add_argument("--expected-seconds", type=float, default=None, metavar="S", help="the file must be this long (+-0.05 s), e.g. the cut voice")
+    s.add_argument("--ocr-frames", type=int, default=8, help="sample frames of the text gate (default 8)")
+    s.add_argument("--min-height", type=float, default=48, help="text gate: text lower than this (px at a 1080 shorter side) is interface text, information only")
+    s.add_argument("--lang", default="auto", help="text language for OCR, e.g. tr (default: English model only)")
+    s.add_argument("--report", default=None, metavar="FILE", help="JSON report (default <video>.gates.json)")
+    s.add_argument("--skip", default="", metavar="A,B", help="gates to skip (they are reported as SKIPPED, never as passed)")
+    s.add_argument("--allow-skipped", action="store_true", help="exit 0 when nothing failed even if a gate was skipped")
     return p
 
 
