@@ -25,6 +25,8 @@ Bu, bir editör ve bir video. Şimdiye kadar öğrenilen her kural `candidate` (
 | Kütüphane | `editmetry library list / check / export` | Editörler ve Efektler rafları; klasör verilmeyen `check` bütün kütüphaneyi denetler; `export` kaydı referansın görüntüleri olmadan kopyalar |
 | Uygula | `editmetry apply apply-plan.json --out OUT` | kaydı zaman haritasıyla keser, öğrenilen efektleri karelere ya da kelimelere yerleştirir, sahibin tercihlerini üstüne uygular, `final.mp4` ve kare kare kayıt çıkarır |
 | Kıyasla | `editmetry sbs A B --out FILE [--diff]` | etiketli ve kare numaralı yan yana video, istenirse fark paneli |
+| Ses | `editmetry voice prepare <kayıt> --out DIR` · `voice manual DIR` · `voice apply DIR` | kaydın kelimeleri parça parça (her alınış), tekrarlar ve gizli baştan almalar bulunur ve gözden geçirilir, kesilmiş seste tekrar kapısı, dinleme sayfası, sonra `apply` için tutulan aralıklar |
+| Kapılar | `editmetry gates final.mp4` | siyah, boş ve donmuş aralıklar; ses düzeyi (-14 LUFS, gerçek tepe); ses/görüntü senkronu; telefon genişliğinde okunmayan yazı. Kalan kapı 1 ile çıkar; çalışamayan kapı ATLANDI (SKIPPED) der ve asla geçti sayılmaz |
 
 Ajanları skill (`skill/SKILL.md`) yönetir: izleyiciler (`skill/references/watcher.md`), efekt kurucular (`skill/references/effect-builder.md`) ve uygulama planlayıcısı (`skill/references/apply-planner.md`). Hangi modelin ne yapacağı kodda değil, `skill/models.json` dosyasında yazar (`watch`, `interpret`, `final`). Her şeyin uyduğu kural: **koşulun görülmediği yerde hiçbir şey yapma.**
 
