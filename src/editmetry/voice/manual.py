@@ -413,8 +413,14 @@ def repeat_gate(sp: D.Speech, folder, out, plan, script, E, joins, rng, to_out, 
 def fresh_words(sp: D.Speech, y, log=D._quiet) -> list[dict]:
     """The word list of a cut voice = what is HEARD in it: a fresh chunk-by-chunk transcription of the cut audio itself.
     (Mapping the source words through the cut map is wrong twice: source Whisper swallows retake islands, so audible words are
-    missing, and words stretched over a cut edge are kept or dropped by guesswork.) returns [{w, a, b, p}] sorted, b > a"""
+    missing, and words stretched over a cut edge are kept or dropped by guesswork.) A "word" with no voiced 10 ms frame under
+    it is a Whisper hallucination on silence (e.g. a subtitle credit in the 0.25 s tail) and is dropped: it would become a
+    caption. returns [{w, a, b, p}] sorted, b > a"""
     W, _ = D.chunked_words(sp, y, log)
     out = [dict(w=w["w"], a=round(float(w["a"]), 3), b=round(max(float(w["b"]), float(w["a"]) + 0.01), 3), p=w.get("p", 1.0)) for w in W]
     out.sort(key=lambda r: r["a"])
-    return out
+    Z = K.Envelope(y, out)
+    heard = [w for w in out if (Z.db[int(w["a"] * 100):max(int(w["b"] * 100), int(w["a"] * 100) + 1)] >= Z.thr).any()]
+    if len(heard) < len(out):
+        log("dropped %d transcribed words with no voice under them: %s" % (len(out) - len(heard), " ".join(w["w"] for w in out if w not in heard)))
+    return heard

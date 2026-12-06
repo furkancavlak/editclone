@@ -276,3 +276,16 @@ def test_scan_c_flags_a_double_take_inside_one_island() -> None:
     assert len(found) == 1 and found[0]["island"] == 0 and found[0]["scan"] == "C"
     assert found[0]["t"] == round(words[3]["a"], 2) and found[0]["left"] == "Beni takip al,"
     assert D.scan_c(A, {"0": words_from("hepsini tek tek çözüyor")}, "tr") == []      # deliberate double: not listed
+
+
+def test_fresh_words_drop_words_with_no_voice_under_them(monkeypatch) -> None:
+    rng = np.random.default_rng(5)
+    y = np.concatenate([rng.normal(0, .1, SR), rng.normal(0, 3e-4, SR // 2)]).astype(np.float32)
+    said = [dict(w="anlatayım.", a=0.2, b=0.9, p=1.0), dict(w="Altyazı", a=1.1, b=1.2, p=0.84), dict(w="M.K.", a=1.2, b=1.21, p=1.0)]
+    monkeypatch.setattr(D, "chunked_words", lambda sp, x, log=None: (said, []))
+    assert [w["w"] for w in M.fresh_words(None, y)] == ["anlatayım."]
+
+
+def test_keep_ranges_drop_a_sliver_after_the_tail() -> None:
+    k = S.keep_ranges([(0.0, 2.19), (44.884, 44.884188)], "no-such-folder")
+    assert k["keep"] == [dict(input=0, raw_start_s=0.0, raw_end_s=2.19)]

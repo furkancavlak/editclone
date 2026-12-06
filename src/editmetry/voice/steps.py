@@ -444,7 +444,7 @@ def keep_ranges(keep: list[tuple[float, float]], folder: str) -> dict:
         t += L + gap
     out = []
     for a, b in keep:
-        if b - a <= 1e-6:
+        if b - a < 0.01:                      # a sub-frame sliver (e.g. after the tail cut) is not a kept range
             continue
         if not lengths:
             out.append(dict(input=0, raw_start_s=round(a, 6), raw_end_s=round(b, 6)))
