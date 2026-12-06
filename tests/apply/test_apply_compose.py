@@ -108,3 +108,25 @@ def test_cli_reports_a_bad_plan(tmp_path: Path, capsys):
     assert "invalid apply plan" in capsys.readouterr().err
     args.plan_json = str(tmp_path / "missing.json")
     assert apply_main(args) == 2
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("use_drawtext", [True, False])
+def test_side_by_side_labels_with_and_without_drawtext(tmp_path: Path, use_drawtext: bool):
+    """FFmpeg builds without libfreetype have no drawtext: the labels are then drawn with Pillow, same layout."""
+    from editmetry.apply.sbs import ffmpeg_filters
+
+    if use_drawtext and "drawtext" not in ffmpeg_filters():
+        pytest.skip("this FFmpeg has no drawtext")
+    folder = tmp_path / "yan yana İş ğü"
+    folder.mkdir()
+    a, b = folder / "a ç.mp4", folder / "b ş.mp4"
+    proc.ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=216x384:r=30:d=1", "-f", "lavfi", "-i", "sine=f=440:d=1",
+                 "-shortest", "-pix_fmt", "yuv420p", a])
+    proc.ffmpeg(["-f", "lavfi", "-i", "color=c=gray:s=216x384:r=30:d=1", "-f", "lavfi", "-i", "sine=f=220:d=1",
+                 "-shortest", "-pix_fmt", "yuv420p", b])
+    out = side_by_side(a, b, folder / "sbs.mp4", ("ref", "ours"), diff=True, use_drawtext=use_drawtext)
+    info = proc.ffprobe_json(out, entries="stream=codec_type,width,height,nb_frames")
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    assert (int(video["width"]), int(video["nb_frames"])) == (216 * 3, 30)
+    assert any(s["codec_type"] == "audio" for s in info["streams"])
