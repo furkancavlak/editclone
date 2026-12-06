@@ -12,6 +12,8 @@ Erken aşamada, ama döngünün tamamı gerçek görüntüde bir kez çalıştı
 - Beş efekt parçalarına ayrılıp kendi kodumuzla yeniden çizildi (her blok değişiminde sıcak ışık sızması, her konuşan kafa girişinde açılarak oturan yakınlaşma ve onun tersi olan itme, iki boylu altyazı, konuşmacının kartta durduğu liste sayfası, yol metaforu sayfası). Sahibi her birini orijinalle yan yana kıyaslayıp onayladı.
 - Ardından `editmetry apply`, reel'i sahibinin ham kaydından yalnız bu beş efektle yeniden kurdu. Sonuç, yerine geçtiği elle kurulmuş kompozisyonla kare kare aynı.
 
+O günden beri planlayıcı brifi hiçbir editörün zevkini taşımıyor: her zevk kararı seçilen editörün profilinden okunuyor (`editmetry brief --editor ID`) ve her video için editörü sahibi seçiyor. Bu ayrım yapay, tam ters bir editörle (siyah-beyaz, sert kesme) test edildi; ikinci gerçek bir editör henüz öğrenilmedi.
+
 Bu, bir editör ve bir video. Şimdiye kadar öğrenilen her kural `candidate` (aday) ya da `observation` (tek gözlem); doğrulanmış alışkanlık değil.
 
 ## Bugün ne çalışıyor
@@ -26,20 +28,29 @@ Bu, bir editör ve bir video. Şimdiye kadar öğrenilen her kural `candidate` (
 | Uygula | `editmetry apply apply-plan.json --out OUT` | kaydı zaman haritasıyla keser, öğrenilen efektleri karelere ya da kelimelere yerleştirir, sahibin tercihlerini üstüne uygular, `final.mp4` ve kare kare kayıt çıkarır |
 | Kıyasla | `editmetry sbs A B --out FILE [--diff]` | etiketli ve kare numaralı yan yana video, istenirse fark paneli |
 | Ses | `editmetry voice prepare <kayıt> --out DIR` · `voice manual DIR` · `voice apply DIR` | kaydın kelimeleri parça parça (her alınış), tekrarlar ve gizli baştan almalar bulunur ve gözden geçirilir, kesilmiş seste tekrar kapısı, dinleme sayfası, sonra `apply` için tutulan aralıklar |
-| Kapılar | `editmetry gates final.mp4` | siyah, boş ve donmuş aralıklar; ses düzeyi (-14 LUFS, gerçek tepe); ses/görüntü senkronu; telefon genişliğinde okunmayan yazı. Kalan kapı 1 ile çıkar; çalışamayan kapı ATLANDI (SKIPPED) der ve asla geçti sayılmaz |
+| Brif | `editmetry brief --editor ID --out FILE` | seçilen TEK editörün zevki (düşünme sırası, yüzeyler, bütçe, alfabe, görsel tarzı, kontroller, asla yapmadıkları, kurallar, kullanılabilir efektler) planlayıcıya; planlayıcı brifinin kendisinde hiçbir editörün zevki yok |
+| Doktor | `editmetry doctor` | bu bilgisayar hazır mı: paketler, FFmpeg filtreleri, Node ve HyperFrames, konuşma ve OCR modelleri, GPU, kütüphane; eksik olan her şey için çalıştırılacak komutu söyler |
+| Kapılar | `editmetry gates final.mp4` | siyah, boş ve donmuş aralıklar; ses düzeyi (-14 LUFS, gerçek tepe); ses/görüntü senkronu; çok küçük (1080 kısa kenarda 30 px altı) ya da telefon genişliğinde okunmayan yazı. Kalan kapı 1 ile çıkar; çalışamayan kapı ATLANDI (SKIPPED) der ve asla geçti sayılmaz |
 
 Ajanları skill (`skill/SKILL.md`) yönetir: izleyiciler (`skill/references/watcher.md`), efekt kurucular (`skill/references/effect-builder.md`) ve uygulama planlayıcısı (`skill/references/apply-planner.md`). Hangi modelin ne yapacağı kodda değil, `skill/models.json` dosyasında yazar (`watch`, `interpret`, `final`). Her şeyin uyduğu kural: **koşulun görülmediği yerde hiçbir şey yapma.**
 
 Eski sayısal yol (`measure`, `card`, `plan --auto`, `render`, `check`) hâlâ çalışır; ajanlara harita ve çapraz kontrol verir.
 
-## Maliyeti
+## Ne nerede çalışır, maliyeti ne
 
-Yukarıdaki reel üzerinde ölçüldü:
+| Senin bilgisayarında (ücretsiz, açık kaynak, hesap yok) | Claude'da (kendi aboneliğin) |
+|---|---|
+| Motor: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, yerel Whisper (faster-whisper), HyperFrames (Node), isteğe bağlı EasyOCR ve DeepFilterNet. | Skill'in ajanları: her kareye bakan izleyiciler, zaman çizelgesini kurala çeviren yorumcu, efekti yeniden çizen kurucular, kurguyu yazan planlayıcı, ses kesimini gözden geçiren denetçi. |
 
-- 29 saniyelik bir reel'i Opus izleyicilerle izlemek: yaklaşık 1,5-2 milyon token.
-- Bir efekti öğrenmek (parçalara ayırma, yeniden çizme, kıyas turları, genelleme denemesi): yaklaşık 200.000-500.000 token.
+**Claude Code'lu bir Claude aboneliği gerekir** (ajanlar onunla çalışır). editmetry'nin ücretli sürümü, anahtarı ya da sunucusu yok; motor hiçbir zaman model çağırmaz. Videolar, kareler ve ses diskinde kalır; ajanlar hazırlanan şeritleri Claude Code üzerinden, ona gösterdiğin herhangi bir dosya gibi okur.
 
-Claude Code ile kendi Claude aboneliğin gerekir; ajanlar onunla çalışır. Kod ücretsiz ve açık kaynak; bizim ücretli katmanımız, anahtarımız ya da hesabımız yok. Her şey kendi bilgisayarında çalışır.
+Yukarıdaki reel'de ölçülen:
+
+- 29 sn'lik bir reel'i Opus izleyicilerle izlemek: yaklaşık 1,5-2 milyon token.
+- Bir efekti öğrenmek (parçalama, yeniden çizme, kıyas turları, genelleme denetimi): yaklaşık 200.000-500.000 token.
+- Yeni bir kayda uygulamak (ses denetimi, sahne planı, kurgu, kontrol): öğrenmekten çok daha az; henüz tam ölçülmedi.
+
+Pahalı kısım öğrenmedir ve editör başına bir kez olur; öğrenilmiş editör her yeni kayıtta yeniden kullanılır.
 
 ## Henüz yapamadıkları
 
@@ -56,7 +67,26 @@ Claude Code ile kendi Claude aboneliğin gerekir; ajanlar onunla çalışır. Ko
 
 ## Kurulum
 
-Python 3.12 (`pip install -e .[dev]`), Node.js (`npm install`, HyperFrames için) ve PATH'te FFmpeg. Claude Code skill'i olarak kullanmak için `skill/` klasörünü `~/.claude/skills/editmetry/` altına kopyala ya da bağla, motoru bu klasörden çalıştır. Sözleşmeler: `docs/contracts.md` ve `schemas/`.
+1. **Python 3.12** (testler 3.12'de koşuyor; hızlı testler ikinci bir bilgisayarda 3.14'te de geçti). **Node.js 22.19 ya da üstü.** PATH'te **FFmpeg**, "full" sürüm (libx264, loudnorm, ebur128 ile; drawtext varsa kullanılır).
+2. Kodu al ve kendi ortamına kur (boşluklu ve Türkçe harfli yollar sorun değil):
+   ```
+   git clone <bu depo> editmetry
+   cd editmetry
+   python -m venv .venv
+   .venv/Scripts/activate        (Windows)   |   source .venv/bin/activate   (macOS, Linux)
+   pip install -e .[dev]
+   npm install
+   ```
+   İsteğe bağlı: `pip install -e .[ocr]` (yazı kapısı; EasyOCR ve PyTorch, büyük) ve `pip install -e .[loudness]`.
+3. **Konuşma modeli, bir kez.** editmetry hiçbir şey indirmez. Whisper modelini Hugging Face önbelleğine kendin çek:
+   `python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"`. NVIDIA GPU yoksa işlemcide (int8) çalışır: daha yavaş, aynı kelimeler.
+4. **Denetle:** `editmetry doctor`. Her `MISSING` satırı ne çalıştırılacağını söyler. Son satır `RESULT: READY` olmalı.
+5. **Skill:** `skill/` klasörünü `~/.claude/skills/editmetry/` altına kopyala ya da bağla; motoru bu klasörden çalıştır (ortam açıkken `python -m editmetry ...`).
+6. **Testler (isteğe bağlı):** `python -m pytest -m "not slow"` (hızlı), `python -m pytest` (hepsi, render'lar dahil).
+
+Ayarlar, hepsi isteğe bağlı: `EDITMETRY_LIBRARY` (kütüphane klasörü; varsayılan `~/editmetry-library`), `EDITMETRY_CACHE`, `EDITMETRY_FFMPEG` / `EDITMETRY_FFPROBE` / `EDITMETRY_NODE`, `EDITMETRY_HYPERFRAMES`, ses zinciri ayarları. `EDITMETRY_REPO` ayarlanmak zorunda değil: motor tarifleri bu klasöre kendisi yönlendirir.
+
+Sözleşmeler: `docs/contracts.md` ve `schemas/`.
 
 ## Lisans
 

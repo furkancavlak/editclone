@@ -12,6 +12,8 @@ Early, but the whole loop has run once on real footage:
 - Five effects were taken apart and re-drawn in our own code (a warm light leak at every block change, a settle-out zoom on every talking-head entry and its mirror push-in, two-size captions, a list page with the speaker in a card, a path-metaphor page). The owner compared each one side by side with the original and accepted it.
 - `editmetry apply` then rebuilt the reel from the owner's raw recording with only those five effects. The result is frame-identical to the hand-built composition it replaced.
 
+Since then the planner brief holds no editor's taste: every taste choice is read from the chosen editor's profile (`editmetry brief --editor ID`), and the owner picks the editor for each video. That separation is tested with a synthetic opposite editor (black and white, hard cuts); a second real editor has not been learned yet.
+
 That is one editor and one video. Every rule learned so far is a `candidate` or an `observation`, not a confirmed habit.
 
 ## What works today
@@ -26,7 +28,9 @@ That is one editor and one video. Every rule learned so far is a `candidate` or 
 | Apply | `editmetry apply apply-plan.json --out OUT` | cuts the recording by a time map, places learned effects on frames or words, applies the owner's preferences, renders `final.mp4` and a per-frame log |
 | Compare | `editmetry sbs A B --out FILE [--diff]` | side by side with labels and frame numbers, optional difference panel |
 | Voice | `editmetry voice prepare <recording> --out DIR` · `voice manual DIR` · `voice apply DIR` | the recording's words chunk by chunk (every take), retakes and hidden restarts found and reviewed, a repeat gate on the cut voice, a listening page, then the kept ranges for `apply` |
-| Gates | `editmetry gates final.mp4` | black, empty and frozen stretches; loudness (-14 LUFS, true peak); sound/picture sync; text readable at phone width. A failing gate exits 1; a gate that could not run says SKIPPED and is never a pass |
+| Brief | `editmetry brief --editor ID --out FILE` | one chosen editor's taste (thinking order, surfaces, budget, alphabet, asset look, checks, never list, rules, usable effects) for the apply planner; the planner brief itself holds no editor's taste |
+| Doctor | `editmetry doctor` | is this computer ready: packages, FFmpeg filters, Node and HyperFrames, speech and OCR models, GPU, library; says what to run for anything missing |
+| Gates | `editmetry gates final.mp4` | black, empty and frozen stretches; loudness (-14 LUFS, true peak); sound/picture sync; text big enough (30 px at a 1080 shorter side) and readable at phone width. A failing gate exits 1; a gate that could not run says SKIPPED and is never a pass |
 
 The skill (`skill/SKILL.md`) drives the agents: watchers (`skill/references/watcher.md`), effect builders (`skill/references/effect-builder.md`) and the apply planner (`skill/references/apply-planner.md`). Which model does what is set in `skill/models.json` (`watch`, `interpret`, `final`), not in code. The rule everything follows: **where the condition is not seen, do nothing.**
 
@@ -38,14 +42,21 @@ Whisper run once over a whole recording swallows retakes: a phrase said twice 0.
 
 Settings, all optional: `EDITMETRY_WHISPER_MODEL` (default `large-v3-turbo`, never downloaded), `EDITMETRY_WHISPER_DEVICE` (`auto`/`cuda`/`cpu`), `EDITMETRY_CUDA_DLL` (a folder with cuBLAS/cuDNN on Windows), `EDITMETRY_DEEPFILTER` (the DeepFilterNet `deep-filter` program; without it the voice is not denoised and the run says so), `EDITMETRY_EASYOCR_DIR` (EasyOCR weights for the text gate; default `~/.EasyOCR/model`).
 
-## What it costs
+## What runs where, and what it costs
+
+| Runs on your computer (free, open source, no account) | Runs in Claude (your own subscription) |
+|---|---|
+| The engine: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, local Whisper (faster-whisper), HyperFrames (Node), optional EasyOCR and DeepFilterNet. | The agents of the skill: watchers that look at every frame, the interpreter that turns the timeline into rules, effect builders that re-draw an effect, the planner that writes the edit, the reviewer of the voice cut. |
+
+**You need a Claude subscription with Claude Code** (the agents run on it). editmetry has no paid tier, key or server of its own, and it never calls a model from the engine. Videos, frames and sound stay on your disk; the agents read the prepared strips through Claude Code like any other file you show it.
 
 Measured on the reel above:
 
 - Watching a 29 s reel with Opus watchers: about 1.5 to 2 million tokens.
 - Learning one effect (taking it apart, re-drawing, comparison rounds, generalization check): about 200,000 to 500,000 tokens.
+- Applying to a new recording (voice review, scene plan, edit, check): far less than learning; not measured precisely yet.
 
-You need your own Claude subscription with Claude Code; this is what the agents run on. The code is free and open source; there is no paid tier, key or account of ours. Everything runs on your computer.
+Learning is the expensive part and happens once per editor; a learned editor is reused for every new recording.
 
 ## What it cannot do yet
 
@@ -62,7 +73,26 @@ Videos you learn from never leave your computer. A library record holds descript
 
 ## Install
 
-Python 3.12 (`pip install -e .[dev]`; add `.[ocr]` for the text gate, EasyOCR + PyTorch, and `.[loudness]` for pyloudnorm), Node.js (`npm install`, for HyperFrames), and FFmpeg on PATH. To use it as a Claude Code skill, copy or link `skill/` to `~/.claude/skills/editmetry/` and run the engine from this checkout. Contracts: `docs/contracts.md` and `schemas/`.
+1. **Python 3.12** (3.12 is what the tests run on; the fast tests also passed on 3.14 on a second computer). **Node.js 22.19 or newer.** **FFmpeg** on PATH, a "full" build (with libx264, loudnorm, ebur128; drawtext is used when present).
+2. Get the code and install it in its own environment (paths with spaces and non-English letters are fine):
+   ```
+   git clone <this repository> editmetry
+   cd editmetry
+   python -m venv .venv
+   .venv/Scripts/activate        (Windows)   |   source .venv/bin/activate   (macOS, Linux)
+   pip install -e .[dev]
+   npm install
+   ```
+   Optional: `pip install -e .[ocr]` (the text gate; EasyOCR and PyTorch, large) and `pip install -e .[loudness]`.
+3. **Speech model, once.** editmetry never downloads anything. Fetch the Whisper model into your Hugging Face cache yourself:
+   `python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"`. Without an NVIDIA GPU it runs on the CPU (int8): slower, same words.
+4. **Check:** `editmetry doctor`. Every `MISSING` line says what to run. The last line must be `RESULT: READY`.
+5. **Skill:** copy or link `skill/` to `~/.claude/skills/editmetry/` and run the engine from this checkout (`python -m editmetry ...` with the environment active).
+6. **Tests (optional):** `python -m pytest -m "not slow"` (fast), `python -m pytest` (all, renders included).
+
+Settings, all optional: `EDITMETRY_LIBRARY` (the library folder; default `~/editmetry-library`), `EDITMETRY_CACHE`, `EDITMETRY_FFMPEG` / `EDITMETRY_FFPROBE` / `EDITMETRY_NODE`, `EDITMETRY_HYPERFRAMES`, the voice settings above. `EDITMETRY_REPO` does not need to be set: the engine points recipes at this checkout itself.
+
+Contracts: `docs/contracts.md` and `schemas/`.
 
 ## License
 

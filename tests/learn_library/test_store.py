@@ -12,6 +12,8 @@ from editmetry.learn.verify import verify
 
 from learn_library_helpers import SHA, STYLE, example, make_library
 
+LOCAL = "C:" + "/Users/someone"   # a local path, built so the repository holds no literal user path
+
 
 def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -265,14 +267,14 @@ def test_reference_media_must_stay_in_local_folders(tmp_path: Path):
     for folder in ("evidence", "compare"):
         (effect_dir / folder).mkdir()
         (effect_dir / folder / "sheet.jpg").write_bytes(b"jpg")
-        (effect_dir / folder / "notes.json").write_text('{"path": "C:/Users/someone/reference.mp4"}', encoding="utf-8")
+        (effect_dir / folder / "notes.json").write_text('{"path": "%s/reference.mp4"}' % LOCAL, encoding="utf-8")
     assert check_record(effect_dir) == []
 
 
 def test_absolute_paths_and_file_paths_are_refused_but_drawn_paths_are_fine(tmp_path: Path):
     _library, editor_dir, effect_dir = make_library(tmp_path)
     match_path = effect_dir / "match.json"
-    _save(match_path, {"rounds": 3, "reference": "C:/Users/someone/clip.mp4"})
+    _save(match_path, {"rounds": 3, "reference": LOCAL + "/clip.mp4"})
     assert "match.json.reference: absolute local paths are forbidden in library records" in check_record(effect_dir)
     _save(match_path, {"rounds": 3, "to": {"path": "staircase upward"}})
     assert check_record(effect_dir) == []
@@ -320,7 +322,7 @@ def test_export_leaves_out_evidence_and_compare(tmp_path: Path):
     for folder in ("evidence", "compare", "recipe/__pycache__"):
         (effect_dir / folder).mkdir(parents=True)
         (effect_dir / folder / "frame.jpg").write_bytes(b"reference pixels")
-    (effect_dir / "recipe" / "build.py").write_text('HF = r"C:/Users/someone/tools/hf.mjs"\n', encoding="utf-8")
+    (effect_dir / "recipe" / "build.py").write_text('HF = r"%s/tools/hf.mjs"\n' % LOCAL, encoding="utf-8")
     target, warnings = export_record(effect_dir, tmp_path / "share")
     files = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
     assert files == ["effect.json", "match.json", "notes.md", "preview.mp4", "recipe/apply.py", "recipe/build.py"]
