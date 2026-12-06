@@ -10,7 +10,7 @@ Two kinds of video, never mixed up:
 - **Finished videos** (an editor's published, already-edited work) are what the style is **learned** from.
 - **The raw recording** (the user's own unedited footage) is what gets **edited**, in a learned editor's style. Raw files are never modified.
 
-The intelligence is in the models you run; the plugin gives tools and briefs. The engine (the `editmetry` command) prepares what agents look at, checks what they write and renders the result. It never calls a model. Binding formats: `${CLAUDE_PLUGIN_ROOT}/docs/contracts.md` and `${CLAUDE_PLUGIN_ROOT}/schemas/`.
+The intelligence is in the models you run; the skill gives tools and briefs. The engine (the `editmetry` command) prepares what agents look at, checks what they write and renders the result. It never calls a model. Binding formats: `${CLAUDE_PLUGIN_ROOT}/docs/contracts.md` and `${CLAUDE_PLUGIN_ROOT}/schemas/`.
 
 ## The engine command
 
@@ -25,7 +25,7 @@ Installed as a Claude Code plugin: the plugin puts `editmetry` on the PATH of th
 If `${CLAUDE_PLUGIN_ROOT}` above is shown literally (not replaced by a folder), this is not a plugin install: read `ENGINE.md` next to this file for the engine command, or, when there is none, follow `INSTALL.md` of the repository.
 <!-- /engine-command -->
 
-Give that same line to every agent you spawn (watchers, builders, planner), so they call the engine the same way. Never run `python -m editmetry` from a source checkout and never make a virtual environment yourself: the launcher keeps the engine in its own environment in the user's home folder (`~/.editmetry`) and re-links it after an update. Two helpers for agents' own scripts: `editmetry python FILE` (the engine's Python and settings) and `editmetry hyperframes ...` (the plugin's pinned HyperFrames CLI). `editmetry where` prints where everything lives.
+Give that same line to every agent you spawn (watchers, builders, planner), so they call the engine the same way. Never run `python -m editmetry` from a source checkout and never make a virtual environment yourself: the launcher keeps the engine in its own environment in the user's home folder (`~/.editmetry`) and re-links it after an update. Two helpers for agents' own scripts: `editmetry python FILE` (the engine's Python and settings) and `editmetry hyperframes ...` (the pinned HyperFrames CLI). `editmetry where` prints where everything lives.
 
 ## Setup (automatic, before anything else)
 
@@ -59,7 +59,7 @@ Read `~/.editmetry/models.json` if it exists, else `${CLAUDE_SKILL_DIR}/models.j
 - `interpret`: collating, turning the timeline into rules, effect builders, planning an edit, reviewing output.
 - `final`: final wording of `style.md`, `rules.json` and effect descriptions. `"session"` means: do it yourself in the main conversation, do not delegate.
 
-Pick the agent model from these names (for example `claude-opus-5-5` -> `opus`). If the user wants other models, write their choice to `~/.editmetry/models.json` (same keys; the plugin's own copy is replaced on every update); do not hard-code a model anywhere else. A cheaper `watch` model is fine only if it catches as much as the stronger one on the probe video (`${CLAUDE_PLUGIN_ROOT}/tests/fixtures/make_probe.py`, contracts section 22).
+Pick the agent model from these names (for example `claude-opus-5-5` -> `opus`). If the user wants other models, write their choice to `~/.editmetry/models.json` (same keys; the skill's own copy is replaced on every update); do not hard-code a model anywhere else. A cheaper `watch` model is fine only if it catches as much as the stronger one on the probe video (`${CLAUDE_PLUGIN_ROOT}/tests/fixtures/make_probe.py`, contracts section 22).
 
 ## The one rule
 
