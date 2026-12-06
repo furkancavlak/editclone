@@ -11,7 +11,6 @@ import re
 import subprocess
 import sys
 import time
-from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -19,59 +18,11 @@ import numpy as np
 
 from editclone import cache, proc
 from editclone.apply import plan as plan_mod
+from editclone.apply.reader import FrameReader, recording_info
 from editclone.apply.recipe import STAGES, ApplyContext, factory
 from editclone.library.store import root as library_root
 
 ALLOWED_STATUS = {"accepted"}
-
-
-def _recording_info(path: Path) -> dict[str, Any]:
-    payload = proc.ffprobe_json(path, entries="stream=codec_type,width,height,r_frame_rate,avg_frame_rate:format=duration")
-    streams = payload.get("streams", [])
-    video = next((item for item in streams if item.get("codec_type") == "video"), None)
-    if video is None:
-        raise ValueError(f"the recording has no video stream: {path}")
-    rate = video.get("r_frame_rate") or video.get("avg_frame_rate") or "0/1"
-    fps = float(Fraction(rate)) if rate and rate != "0/0" else 0.0
-    if fps <= 0:
-        raise ValueError(f"cannot read the recording's frame rate: {path}")
-    return {"width": int(video["width"]), "height": int(video["height"]), "fps": fps,
-            "duration_s": float(payload.get("format", {}).get("duration") or 0.0),
-            "has_audio": any(item.get("codec_type") == "audio" for item in streams)}
-
-
-class _Reader:
-    """Decode the recording once, forward only, scaled and centre-cropped to the output size (RGB)."""
-
-    def __init__(self, path: Path, width: int, height: int):
-        self.width, self.height = width, height
-        vf = (f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos+accurate_rnd+full_chroma_int:"
-              f"in_color_matrix=bt709:in_range=tv:out_range=full,crop={width}:{height},format=rgb24")
-        self.proc = proc.popen([proc.tool("ffmpeg"), "-v", "error", "-nostdin", "-i", path, "-vf", vf, "-f", "rawvideo", "-"],
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        self.index = -1
-        self.current: np.ndarray | None = None
-
-    def get(self, n: int) -> np.ndarray:
-        if n < self.index:
-            raise ValueError("kept ranges must move forward through the recording")
-        size = self.width * self.height * 3
-        while self.index < n:
-            buffer = self.proc.stdout.read(size) if self.proc.stdout else b""
-            if len(buffer) < size:
-                if self.current is None:
-                    raise ValueError("the recording has no decodable frames")
-                return self.current  # past the end: hold the last frame
-            self.current = np.frombuffer(buffer, np.uint8).reshape(self.height, self.width, 3)
-            self.index += 1
-        assert self.current is not None
-        return self.current
-
-    def close(self) -> None:
-        if self.proc.stdout:
-            self.proc.stdout.close()
-        self.proc.kill()
-        self.proc.wait()
 
 
 def _loudnorm_stats(stderr: str) -> dict[str, Any]:
@@ -169,7 +120,8 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
             applied.append(item.get("reason", "owner override"))
         placement = {"id": raw["id"], "effect": effect, "at_f": int(at_f), "until_f": int(until_f) if until_f is not None else None,
                      "params": params, "set": assignments, "options": raw.get("options", {}), "record_dir": record_dir,
-                     "rule": raw.get("rule"), "overrides": applied, "decorative": bool(raw.get("decorative", False))}
+                     "rule": raw.get("rule"), "overrides": applied, "decorative": bool(raw.get("decorative", False)),
+                     "matte": raw.get("matte")}
         make, entry = factory(record_dir, effect)
         renderer = make(ctx, placement)
         if getattr(renderer, "stage", None) not in STAGES:
@@ -194,7 +146,17 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
     plan, tm, placed, ctx = build(plan_path, out, library, editor)
     ctx.work_dir.mkdir(parents=True, exist_ok=True)
     recording = Path(plan["recording"]["path"])
-    info = _recording_info(recording)
+    info = recording_info(recording)
+    matte_configs = [p["matte"] for p, _renderer, _entry in placed if p.get("matte")]
+    matte_run = None
+    if matte_configs:
+        canonical = json.dumps(matte_configs[0], sort_keys=True)
+        if any(json.dumps(item, sort_keys=True) != canonical for item in matte_configs[1:]):
+            raise ValueError("all matte placements in one apply run must use the same matte settings")
+        from editclone.matte.prepare import prepare_for_apply
+
+        matte_run = prepare_for_apply(recording, tm, info["fps"], ctx.width, ctx.height, matte_configs[0])
+        ctx.set_matte_run(matte_run)
     for _placement, renderer, _entry in placed:
         renderer.prepare()
     output = plan["output"]
@@ -209,7 +171,7 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
                 "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
                 "-t", f"{tm.frames / tm.fps:.6f}", "-movflags", "+faststart", final]
     order = sorted(range(len(placed)), key=lambda i: (STAGES.index(placed[i][1].stage), i))
-    reader = _Reader(recording, ctx.width, ctx.height)
+    reader = FrameReader(recording, ctx.width, ctx.height)
     encoder = proc.popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     frames_log: list[dict] = []
     try:
@@ -244,7 +206,9 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         "time_map": tm.to_json(),
         "placements": [{"id": p["id"], "effect": p["effect"], "stage": r.stage, "start_f": r.start_f, "end_f": r.end_f,
                         "entry": entry, "rule": p.get("rule"), "overrides": p["overrides"],
-                        "decorative": p["decorative"]} for p, r, entry in placed],
+                        "decorative": p["decorative"], "matte": matte_run.log() if p.get("matte") and matte_run else None}
+                       for p, r, entry in placed],
+        "matte": matte_run.log() if matte_run else None,
         "words": ctx.words,
         "frames": frames_log,
         "wall_s": round(time.perf_counter() - started, 1),

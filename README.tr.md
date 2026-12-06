@@ -48,7 +48,7 @@ Eski sayısal yol (`measure`, `card`, `plan --auto`, `render`, `check`) hâlâ �
 
 | Senin bilgisayarında (ücretsiz, açık kaynak, hesap yok) | Claude'da (kendi aboneliğin) |
 |---|---|
-| Motor: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, yerel Whisper (faster-whisper), HyperFrames (Node), isteğe bağlı EasyOCR ve DeepFilterNet. | Skill'in ajanları: her kareye bakan izleyiciler, zaman çizelgesini kurala çeviren yorumcu, efekti yeniden çizen kurucular, kurguyu yazan planlayıcı, ses kesimini gözden geçiren denetçi. |
+| Motor: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `matte`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, yerel Whisper, HyperFrames, MODNet/ONNX Runtime; MediaPipe ve düz-kart yedekleri; isteğe bağlı EasyOCR ve DeepFilterNet. | Skill'in ajanları: her kareye bakan izleyiciler, zaman çizelgesini kurala çeviren yorumcu, efekti yeniden çizen kurucular, kurguyu yazan planlayıcı, ses kesimini gözden geçiren denetçi. |
 
 **Claude Code'lu bir Claude aboneliği gerekir** (ajanlar onunla çalışır). EditClone'un ücretli sürümü, anahtarı ya da sunucusu yok; motor hiçbir zaman model çağırmaz. Videolar, kareler ve ses diskinde kalır; ajanlar hazırlanan şeritleri Claude Code üzerinden, ona gösterdiğin herhangi bir dosya gibi okur.
 

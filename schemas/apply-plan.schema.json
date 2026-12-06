@@ -73,6 +73,16 @@
     "rule": {"type": ["string", "null"]},
     "note": {"type": "string"},
     "decorative": {"type": "boolean", "description": "text this placement draws is decoration, not meant to be read: the text gate does not hold it to the minimum size"}
+    ,"matte": {
+     "type": "object",
+     "properties": {
+      "backend": {"enum": ["auto", "modnet", "mediapipe"]},
+      "device": {"enum": ["auto", "cpu", "cuda"]},
+      "fallback": {"enum": ["plain_card", "error"]}
+     },
+     "required": ["backend", "fallback"],
+     "additionalProperties": false
+    }
    },
    "required": ["id", "effect", "params"],
    "additionalProperties": false,

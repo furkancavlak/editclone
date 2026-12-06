@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from editclone.apply.plan import TimeMap
+from editclone.apply.recipe import ApplyContext
+from editclone.apply.speaker_card import SpeakerCardRenderer
+from editclone.matte.prepare import prepare_for_apply
+
+
+class FakeBackend:
+    name = "modnet"
+    model_sha256 = "a" * 64
+    provider = "test-cpu"
+
+    def matte(self, rgb: np.ndarray, timestamp_ms: int) -> np.ndarray:
+        del timestamp_ms
+        return np.full(rgb.shape[:2], float(rgb[0, 0, 0]) / 255.0, dtype=np.float32)
+
+
+class FakeReader:
+    calls: list[int] = []
+
+    def __init__(self, path: Path, width: int, height: int):
+        del path
+        self.width, self.height = width, height
+
+    def get(self, n: int) -> np.ndarray:
+        self.calls.append(n)
+        return np.full((self.height, self.width, 3), n, dtype=np.uint8)
+
+    def close(self) -> None:
+        return None
+
+
+def fake_factory(requested: str, device: str, fallback: str):
+    assert (requested, device, fallback) == ("auto", "cpu", "plain_card")
+    return FakeBackend(), []
+
+
+def test_matte_cache_shares_sample_and_hold_frames_and_recovers_partial_entry(tmp_path: Path):
+    recording = tmp_path / "recording.bin"
+    recording.write_bytes(b"source")
+    tm = TimeMap([{"raw_start_s": 0.0, "raw_end_s": 1.0}], 30)
+    request = {"backend": "auto", "device": "cpu", "fallback": "plain_card"}
+    FakeReader.calls = []
+    run = prepare_for_apply(recording, tm, 24.0, 32, 48, request, cache_root=tmp_path / "cache",
+                            backend_factory=fake_factory, reader_factory=FakeReader)
+    assert run.used == "modnet"
+    assert run.document["unique_masks"] == 24
+    assert len(run.document["frames"]) == 30
+    assert FakeReader.calls == list(range(24))
+    assert run.document["frames"][0]["file"] == run.document["frames"][1]["file"]
+    assert run.matte_at(29).shape == (48, 32)
+
+    # A public cache is published only after validation. If an old/incomplete entry exists, rebuild it.
+    missing = run.folder / run.document["frames"][-1]["file"]
+    missing.unlink()
+    FakeReader.calls = []
+    repaired = prepare_for_apply(recording, tm, 24.0, 32, 48, request, cache_root=tmp_path / "cache",
+                                 backend_factory=fake_factory, reader_factory=FakeReader)
+    assert missing.is_file() and repaired.document == run.document
+    assert FakeReader.calls == list(range(24))
+
+
+def test_failed_backend_falls_back_for_the_whole_scene(tmp_path: Path):
+    recording = tmp_path / "recording.bin"
+    recording.write_bytes(b"source")
+    tm = TimeMap([{"raw_start_s": 0.0, "raw_end_s": 0.1}], 30)
+
+    def fail(_requested: str, _device: str, _fallback: str):
+        raise RuntimeError("broken weights")
+
+    run = prepare_for_apply(recording, tm, 30.0, 16, 16, {"backend": "modnet", "fallback": "plain_card"},
+                            cache_root=tmp_path / "cache", backend_factory=fail)
+    assert run.used == "plain_card"
+    assert run.matte_at(0) is None
+    assert "broken weights" in run.log()["reason"]
+
+
+class CardContext:
+    frames = 2
+
+    def __init__(self, matte: np.ndarray | None):
+        self.matte = matte
+
+    def matte_at(self, f: int):
+        del f
+        return self.matte
+
+
+def test_speaker_card_draws_the_person_outside_only_above_the_card():
+    picture = np.zeros((160, 90, 3), dtype=np.uint8)
+    picture[:] = [15, 35, 65]
+    picture[20:100, 25:65] = [240, 30, 20]
+    matte = np.zeros((160, 90), dtype=np.float32)
+    matte[20:100, 25:65] = 1.0
+    placement = {"at_f": 0, "until_f": 2, "params": {}}
+    with_matte = SpeakerCardRenderer(CardContext(matte), placement).frame(0, picture)
+    plain = SpeakerCardRenderer(CardContext(None), placement).frame(0, picture)
+    card_top = int(round(0.56 * 160))
+    assert np.count_nonzero(with_matte[:card_top] != plain[:card_top]) > 0
+    assert np.array_equal(with_matte[card_top:], plain[card_top:])

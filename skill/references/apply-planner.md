@@ -57,6 +57,7 @@ Think in the editor's order: `profile.thinking_order`, with the `read_first` fil
    - `drawn`: drawn in code, only for marks the profile lists in `profile.assets.drawn_only`.
    If `profile.assets` is missing, use only what the `read_first` files say the editor puts on screen, and ask the owner before generating anything.
 8. **Copy check per scene** (three short answers): (a) copied from a reference video? name the closest reference scene; only alphabet letters may be shared. (b) repeats an earlier edit in `used_objects`? (c) from THIS script: could it be dropped into another video unchanged? Any "yes" -> redesign.
+9. **Person matte only when the approved surface needs it.** For one centred portrait speaker, name the allowed spill edge and put `matte: {backend: auto, fallback: plain_card}` on that placement. The room stays clipped inside the card; only the permitted person edge may leave it. If a plain card would change the meaning, use `fallback: error` and say so in the owner summary. Never plan multi-person selection or general body tracking.
 
 Layout of `scene-plan.md`:
 
@@ -69,7 +70,7 @@ Layout of `scene-plan.md`:
 ## Step 4 · Edit (only after the owner's yes)
 
 1. Generate the `generated` assets with the prompts in the approved plan (or take them from the shelf), cut them out, look at each one; ask the owner for the `owner-data` items.
-2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`, `"editor": "<id>"`): `keep` = the ranges of `REC/voice/keep.json` plus the tweaks in `cut.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects and for this video's new scenes (a new effect record built with `references/effect-builder.md` in the editor's look; `draft` / `this_clip_only`, set `allow` to match). Only effects with `usable: true`, or allowed through `allow`. Every placement names its rule (`rule`) and its words (`at_word`). Text that is meant to stay small (decoration, not for reading) gets `"decorative": true`.
+2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`, `"editor": "<id>"`): `keep` = the ranges of `REC/voice/keep.json` plus the tweaks in `cut.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects and for this video's new scenes (a new effect record built with `references/effect-builder.md` in the editor's look; `draft` / `this_clip_only`, set `allow` to match). Only effects with `usable: true`, or allowed through `allow`. Every placement names its rule (`rule`) and its words (`at_word`). Text that is meant to stay small (decoration, not for reading) gets `"decorative": true`. If a placement requests a matte, run `editclone matte prepare apply-plan.json --out REC/matte-check` first and record which backend was actually used before rendering.
 3. `editclone apply apply-plan.json --editor <id> --out OUT --draft`; fix every error it names; then render without `--draft`.
 4. Look at the frames: every block change, every change of state, every cut, and every check in `profile.checks`. Compare with the approved plan; fix and render again.
 5. `editclone sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4`.

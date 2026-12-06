@@ -39,6 +39,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     # the recording's voice chain and the finished-video gates
     "voice": ("editclone.voice.steps", "main"),
     "gates": ("editclone.gates.run", "main"),
+    "matte": ("editclone.matte.prepare", "main"),
 }
 
 
@@ -182,6 +183,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--report", default=None, metavar="FILE", help="JSON report (default <video>.gates.json)")
     s.add_argument("--skip", default="", metavar="A,B", help="gates to skip (they are reported as SKIPPED, never as passed)")
     s.add_argument("--allow-skipped", action="store_true", help="exit 0 when nothing failed even if a gate was skipped")
+
+    s = sub.add_parser("matte", help="prepare frame-exact person mattes for an apply plan")
+    ms = s.add_subparsers(dest="step", required=True, metavar="step")
+    m = ms.add_parser("prepare", help="cache grayscale person masks without changing the recording")
+    m.add_argument("plan_json")
+    m.add_argument("--out", required=True, metavar="DIR")
+    m.add_argument("--backend", choices=["auto", "modnet", "mediapipe"], default=None)
+    m.add_argument("--device", choices=["auto", "cpu", "cuda"], default=None)
     return p
 
 

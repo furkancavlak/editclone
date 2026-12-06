@@ -61,6 +61,7 @@ class ApplyContext:
     work_dir: Path
     words: list[dict] = field(default_factory=list)   # recording words on the output timeline (seconds)
     _hyperframes: Path | None = None
+    _matte_run: Any = None
 
     @property
     def size(self) -> str:
@@ -71,13 +72,25 @@ class ApplyContext:
         if self._hyperframes is None:
             override = paths.setting("HYPERFRAMES")
             candidates = [Path(override)] if override else []
-            candidates.append(paths.repo_root() / "node_modules" / "hyperframes" / "bin" / "hyperframes.mjs")
+            root = paths.repo_root()
+            candidates.extend([
+                root / "node_modules" / "hyperframes" / "bin" / "hyperframes.mjs",
+                root.parent.parent / "node_modules" / "hyperframes" / "bin" / "hyperframes.mjs",
+            ])
             found = next((item for item in candidates if item.is_file()), None)
             if found is None:
                 raise proc.ToolMissing("HyperFrames CLI was not found in node_modules. / HyperFrames CLI node_modules içinde bulunamadı.")
             proc.tool("node")
             self._hyperframes = found
         return self._hyperframes
+
+    def set_matte_run(self, run: Any) -> None:
+        """Attach the one scene-level matte run prepared by the composer."""
+        self._matte_run = run
+
+    def matte_at(self, f: int) -> np.ndarray | None:
+        """Soft person alpha for output frame *f*, or None for the plain-card fallback."""
+        return None if self._matte_run is None else self._matte_run.matte_at(f)
 
     def layer_dir(self, effect: str, *key_parts: Any) -> tuple[Path, bool]:
         """Cache folder for rendered layers, keyed by content. Returns (folder, already_complete)."""
