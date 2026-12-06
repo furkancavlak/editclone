@@ -60,9 +60,46 @@ def editor_names(library: Path) -> list[str]:
     return [item["name"] for item in store.editors(Path(library))]
 
 
+def _fold(text: str) -> str:
+    """Case- and accent-insensitive key, Turkish-safe ("Kıvılcım" == "kivilcim" == "KIVILCIM")."""
+    import unicodedata
+
+    text = text.replace("I", "ı").replace("İ", "i").lower().replace("ı", "i")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return "".join(ch for ch in text if ch.isalnum())
+
+
+def resolve_editor(library: Path, editor: str) -> str:
+    """Record id for *editor*, given as the id, the display ``title`` or one of ``aliases`` in editor.json.
+
+    This is what lets the owner say "edit this raw with <name>": the name is matched
+    without case or accents. Unknown names come back unchanged (editor_dir reports them).
+    """
+    root = Path(library) / "editors"
+    # exact folder name first (compared as text: Windows paths ignore case)
+    if root.is_dir() and any(f.name == editor and (f / "editor.json").is_file() for f in root.iterdir()):
+        return editor
+    wanted = _fold(editor)
+    if not wanted or not root.is_dir():
+        return editor
+    for folder in sorted(root.iterdir()):
+        record = folder / "editor.json"
+        if not record.is_file():
+            continue
+        try:
+            data = json.loads(record.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        names = [folder.name, data.get("name", ""), data.get("title", ""), *(data.get("aliases") or [])]
+        if any(isinstance(n, str) and _fold(n) == wanted for n in names):
+            return folder.name
+    return editor
+
+
 def editor_dir(library: Path, editor: str) -> Path:
-    """The record folder of *editor*; ProfileError naming the editors that exist when it is not there."""
-    folder = Path(library) / "editors" / editor
+    """The record folder of *editor* (id, title or alias); ProfileError naming the editors that exist when it is not there."""
+    folder = Path(library) / "editors" / resolve_editor(library, editor)
     if not (folder / "editor.json").is_file():
         names = editor_names(library)
         listing = ", ".join(names) if names else "none"

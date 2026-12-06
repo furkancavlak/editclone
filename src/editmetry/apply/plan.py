@@ -251,7 +251,9 @@ def load_overrides(plan: dict, library: Path) -> tuple[dict | None, str | None]:
         if not path.is_file():
             raise ValueError(f"overrides file does not exist: {path}")
     elif plan.get("editor"):
-        candidate = library / "editors" / plan["editor"] / "overrides.json"
+        from editmetry.library.profile import resolve_editor
+
+        candidate = library / "editors" / resolve_editor(library, plan["editor"]) / "overrides.json"
         path = candidate if candidate.is_file() else None
     if path is None:
         return None, None
