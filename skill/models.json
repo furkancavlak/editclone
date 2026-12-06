@@ -1,5 +1,6 @@
 {
- "watch": "claude-opus-5-5",
+ "watch": "claude-sonnet-5-5",
  "interpret": "claude-opus-5-5",
+ "edit": "claude-opus-5-5",
  "final": "session"
 }

@@ -52,10 +52,11 @@ What the setup installs and where: a Python virtual environment with the engine 
 Read `~/.editclone/models.json` if it exists, else `${CLAUDE_SKILL_DIR}/models.json`, before spawning any agent:
 
 ```json
-{"watch": "claude-opus-5-5", "interpret": "claude-opus-5-5", "final": "session"}
+{"watch": "claude-sonnet-5-5", "interpret": "claude-opus-5-5", "edit": "claude-opus-5-5", "final": "session"}
 ```
 
-- `watch`: the model of every watcher agent (one per chunk).
+- `watch`: the model of every watcher agent (one per chunk, never a whole video per agent). Sonnet by default: on the hardest chunk of the reference reel it matched 28 of Opus's 30 events (the other two were merged or a style note), start error 0.3 frames on average, every strip opened, at about a fifth of the cost.
+- `edit`: everything in Apply: the cut review, the scene plan, the apply plan, frame checks and fixes. Opus by default.
 - `interpret`: collating, turning the timeline into rules, effect builders, planning an edit, reviewing output.
 - `final`: final wording of `style.md`, `rules.json` and effect descriptions. `"session"` means: do it yourself in the main conversation, do not delegate.
 
