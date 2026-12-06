@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from editmetry.schema import errors as schema_errors
+from editmetry.voice import repeats
 
 from .anchors import make
 from .validate import validate
@@ -27,20 +28,16 @@ def _value(obj: dict, *path: str, default: Any = None) -> Any:
     return value
 
 
-def _word_key(text: str) -> str:
-    return text.strip().rstrip(".,!?;:…").translate(str.maketrans({"İ": "i", "I": "ı"})).casefold()
-
-
-def _without_false_starts(words: list[dict]) -> list[dict]:
-    keep = [True] * len(words)
-    for index in range(len(words) - 1):
-        current, following = words[index], words[index + 1]
-        if (
-            _word_key(str(current["text"])) == _word_key(str(following["text"]))
-            and float(following["start_s"]) - float(current["start_s"]) <= 1.0
-        ):
-            keep[index] = False
-    return [word for word, selected in zip(words, keep, strict=True) if selected]
+def _without_false_starts(words: list[dict], lang: str | None = None) -> list[dict]:
+    """Drop earlier takes the retake finder is sure about (editmetry.voice.repeats: the LAST take is kept, a deliberate
+    no-pause repeat of one word such as "very very" is never cut, unsure candidates are left alone)."""
+    plain = [{"w": str(word["text"]), "a": float(word["start_s"]), "b": float(word["end_s"])} for word in words]
+    candidates, _kept = repeats.find(plain, None, lang)
+    drop: set[int] = set()
+    for retake in repeats.merge(candidates):
+        if retake["confidence"] >= repeats.CUT_CONFIDENCE:
+            drop.update(range(retake["i"], retake["j"]))
+    return [word for index, word in enumerate(words) if index not in drop]
 
 
 def _groups(words: list[dict], gap_limit: float) -> list[list[dict]]:
@@ -112,12 +109,17 @@ def auto_plan(
     words: list[dict],
     card: dict,
     target_s: float | None = None,
+    lang: str | None = None,
 ) -> dict:
-    """Create a deterministic edit plan without a language model."""
+    """Create a deterministic edit plan without a language model. ``lang`` (e.g. "tr") sets how words are compared
+    when earlier takes are dropped; default: the measured speech language."""
     if len(words) < 3:
         raise ValueError(_NO_SPEECH)
     gap_limit = max(0.25, float(_value(card, "pacing", "speech_gap_p90_s", default=0.25)))
-    groups = _trim_to_target(_groups(_without_false_starts(words), gap_limit), target_s)
+    if lang is None:
+        speech = raw_measure.get("speech")
+        lang = speech.get("language") if isinstance(speech, dict) else None
+    groups = _trim_to_target(_groups(_without_false_starts(words, lang), gap_limit), target_s)
     if sum(len(group) for group in groups) < 3:
         raise ValueError(_NO_SPEECH)
 
@@ -255,7 +257,7 @@ def main(args: Any) -> int:
         if problems:
             raise ValueError("; ".join(problems))
         words = words_doc["words"]
-        plan = auto_plan(raw_measure, words, card, target_s=args.target_seconds)
+        plan = auto_plan(raw_measure, words, card, target_s=args.target_seconds, lang=words_doc.get("language"))
         try:
             plan["source"]["words_file"] = os.path.relpath(words_path.resolve(), output.parent.resolve())
         except ValueError:
