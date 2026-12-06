@@ -134,14 +134,42 @@ def check_models() -> list[dict]:
         gpus = ctranslate2.get_cuda_device_count()
     except Exception:  # noqa: BLE001
         gpus = 0
-    out.append(_line("speech on GPU", OK if gpus else WARN, "%d CUDA device(s)" % gpus if gpus else "no CUDA device: speech runs on the CPU (int8), slower but the same words",
-                     "" if gpus else "optional: an NVIDIA GPU with cuBLAS/cuDNN (EDITMETRY_CUDA_DLL on Windows)", required=False))
+    libs_ok, libs_why = _cuda_libraries() if gpus else (False, "")
+    if gpus and libs_ok:
+        out.append(_line("speech on GPU", OK, "%d CUDA device(s), cuBLAS/cuDNN load" % gpus, required=False))
+    elif gpus:
+        out.append(_line("speech on GPU", WARN, "%d CUDA device(s) but %s: speech runs on the CPU (int8), slower but the same words" % (gpus, libs_why),
+                         "optional: pip install nvidia-cublas-cu12 nvidia-cudnn-cu12 (in this environment), or set EDITMETRY_CUDA_DLL to a folder with them",
+                         required=False))
+    else:
+        out.append(_line("speech on GPU", WARN, "no CUDA device: speech runs on the CPU (int8), slower but the same words", required=False))
     from editmetry.gates import text
 
     ok, why = text.model_ready()
     out.append(_line("ocr model", OK if ok else WARN, why if ok else "text gate will be SKIPPED: " + why,
                      "" if ok else "pip install -e .[ocr]; put the EasyOCR weights (craft_mlt_25k.pth + the language model) in %s" % text.model_dir(), required=False))
     return out
+
+
+def _cuda_libraries() -> tuple[bool, str]:
+    """Can the CUDA libraries faster-whisper needs be loaded (the same search the voice chain does)? Windows only; elsewhere assumed."""
+    if os.name != "nt":
+        return True, ""
+    import ctypes
+
+    extra = os.environ.get("EDITMETRY_CUDA_DLL")
+    if extra and os.path.isdir(extra):
+        os.add_dll_directory(extra)
+        os.environ["PATH"] = extra + os.pathsep + os.environ.get("PATH", "")
+    else:
+        from editmetry.measure.speech import _add_cuda_dll_directories
+        _add_cuda_dll_directories()
+    for dll in ("cublas64_12.dll", "cudnn64_9.dll"):
+        try:
+            ctypes.WinDLL(dll)
+        except OSError:
+            return False, "%s cannot be loaded" % dll
+    return True, ""
 
 
 def check_tools() -> list[dict]:
