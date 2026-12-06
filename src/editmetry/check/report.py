@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Callable
 
 from editmetry import proc, schema
-from editmetry.check.compare import FLOORS, compare
+from editmetry.check.compare import FLOORS, compare, not_measured
 from editmetry.check.controls import run_controls
 
 
 MeasureFn = Callable[[Path, Path], Path]
+GateFn = Callable[[Path], list[dict]]
 _MEASURE_FN: MeasureFn | None = None
 
 _GATE_IDS = (
@@ -53,6 +54,55 @@ def _resolve_measure_fn(measure_fn: MeasureFn | None) -> MeasureFn:
     return measure
 
 
+_NOT_MEASURED = "not measured: no gate checks this yet, so it is not a pass / bu kapı henüz yok, geçti sayılmaz"
+
+
+def run_gates(final_video: Path) -> list[dict]:
+    """The contract's eight gates, filled from the finished-video gates (editmetry.gates). Gates nothing measures yet stay
+    'skip' with a reason; a skip is never counted as a pass."""
+    from editmetry.gates import black_frozen, common, loudness, sync
+
+    status = {common.PASSED: "pass", common.FAILED: "fail", common.SKIPPED: "skip"}
+
+    def entry(gate_id: str, r: dict) -> dict:
+        evidence = r["summary"] + ("" if not r["reasons"] else ": " + "; ".join(r["reasons"][:6]))
+        return {"id": gate_id, "status": status[r["status"]], "evidence": evidence}
+
+    pr = common.probe(final_video)
+    problems = []
+    if not pr["video"]:
+        problems.append("no video stream")
+    if not pr["audio"]:
+        problems.append("no audio stream")
+    if not (pr["duration"] == pr["duration"] and pr["duration"] > 0):
+        problems.append("duration unreadable")
+    integrity = {"id": "file_integrity", "status": "fail" if problems else "pass",
+                 "evidence": "; ".join(problems) if problems else "video %sx%s %.2f fps, audio present, %.3f s" % (
+                     pr["video"]["w"], pr["video"]["h"], pr["video"]["fps"], pr["duration"])}
+    found = {"file_integrity": integrity}
+    for gate_id, module, kwargs in (("black_or_frozen", black_frozen, {}), ("audio_levels", loudness, {"target": -14.0, "tolerance": 1.0}),
+                                    ("av_sync", sync, {})):
+        try:
+            found[gate_id] = entry(gate_id, module.check(str(final_video), **kwargs))
+        except (proc.ProcError, proc.ToolMissing, OSError, ValueError) as exc:
+            found[gate_id] = {"id": gate_id, "status": "fail", "evidence": f"gate crashed: {exc}"}
+    return [found.get(gate_id) or {"id": gate_id, "status": "skip", "evidence": _NOT_MEASURED} for gate_id in _GATE_IDS]
+
+
+def _not_measured_notes(compared: list[dict]) -> list[dict]:
+    return [
+        {
+            "t_s": 0.0,
+            "issue": f"not_measured_{metric_id}",
+            "evidence_frame": 0,
+            "confidence": 1.0,
+            "fix": "This measure was not measured on one or both sides, so it is counted out of range, not as a match.",
+            "suggestion": False,
+        }
+        for metric_id in not_measured(compared)
+    ]
+
+
 def _not_run_controls() -> dict:
     item = {"ran": False, "passed": False, "detail": "reference video unavailable"}
     return {"self": dict(item), "reencode": dict(item), "degraded": dict(item), "ablation": []}
@@ -82,8 +132,8 @@ def _tempo_note(ref_measure: dict, out_measure: dict) -> list[dict]:
     ]
 
 
-def build_report(out_dir: Path, ref_measure_path: Path, measure_fn: MeasureFn | None = None) -> Path:
-    """Measure ``final.mp4``, run available controls, and write a quality report."""
+def build_report(out_dir: Path, ref_measure_path: Path, measure_fn: MeasureFn | None = None, gate_fn: GateFn | None = None) -> Path:
+    """Measure ``final.mp4``, run the gates and the available controls, and write a quality report."""
     out_dir = Path(out_dir)
     final_video = out_dir / "final.mp4"
     ref_measure_path = Path(ref_measure_path)
@@ -113,12 +163,12 @@ def build_report(out_dir: Path, ref_measure_path: Path, measure_fn: MeasureFn | 
     compared = compare(ref_measure, out_measure, tolerances)
     report = {
         "schema": "editmetry.quality-report/v1",
-        "gates": [{"id": gate_id, "status": "skip", "evidence": "not built"} for gate_id in _GATE_IDS],
+        "gates": (gate_fn or run_gates)(final_video),
         "metrics": compared,
         "in_range_count": sum(item["in_range"] for item in compared),
         "metric_count": len(compared),
         "controls": controls,
-        "notes": _tempo_note(ref_measure, out_measure),
+        "notes": _tempo_note(ref_measure, out_measure) + _not_measured_notes(compared),
         "fix_rounds": 0,
     }
     report_path = out_dir / "quality-report.json"
@@ -126,11 +176,26 @@ def build_report(out_dir: Path, ref_measure_path: Path, measure_fn: MeasureFn | 
     return report_path
 
 
+def summary_lines(report: dict) -> list[str]:
+    """Plain lines for the terminal: how many measures are in range (and how many were not measured), gate by gate."""
+    unmeasured = not_measured(report["metrics"])
+    lines = [f"measures in range: {report['in_range_count']} of {report['metric_count']}"
+             + (f" ({len(unmeasured)} not measured: {', '.join(unmeasured)})" if unmeasured else "")]
+    for gate in report["gates"]:
+        lines.append(f"gate {gate['id']:<16} {gate['status'].upper():<5} {gate['evidence']}")
+    counts = {key: sum(g["status"] == key for g in report["gates"]) for key in ("pass", "fail", "skip")}
+    lines.append(f"gates: {counts['pass']} passed, {counts['fail']} failed, {counts['skip']} skipped (not checked)")
+    return lines
+
+
 def main(args: Namespace) -> int:
-    """Implement the ``check`` command."""
+    """Implement the ``check`` command. Exit 1 when a gate fails (the answer is "no")."""
     try:
-        build_report(Path(args.out_dir), Path(args.ref))
+        path = build_report(Path(args.out_dir), Path(args.ref))
     except (OSError, json.JSONDecodeError, ValueError, proc.ProcError, proc.ToolMissing) as exc:
         sys.stderr.write(f"editmetry: cannot check output: {exc} / çıktı denetlenemedi\n")
         return 2
-    return 0
+    report = json.loads(path.read_text(encoding="utf-8"))
+    for line in summary_lines(report):
+        print(line)
+    return 1 if any(gate["status"] == "fail" for gate in report["gates"]) else 0
