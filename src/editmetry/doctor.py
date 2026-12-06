@@ -239,5 +239,7 @@ def main(args: Any) -> int:
             print("%-8s %-16s %s" % (line["status"], line["name"], line["detail"]))
             if line["fix"] and line["status"] != OK:
                 print("%-8s %-16s -> %s" % ("", "", line["fix"]))
+        if bad:
+            print("Installed as a Claude Code plugin? `editmetry setup` installs or repairs all of the above by itself.")
         print("RESULT: %s" % ("READY" if not bad else "NOT READY (%d missing: %s)" % (len(bad), ", ".join(line["name"] for line in bad))))
     return 1 if bad else 0

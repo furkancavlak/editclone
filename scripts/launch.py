@@ -2,6 +2,8 @@
 
     editmetry setup [...]     set up this computer (scripts/bootstrap.py); safe to run again
     editmetry where           where the environment, config, library and log are; is the setup current?
+    editmetry python FILE ... the engine's Python with the engine's settings (for agents' scripts)
+    editmetry hyperframes ... the plugin's pinned HyperFrames CLI (render, lint, ...)
     editmetry <command> ...   the engine (`editmetry doctor`, `editmetry prepare ...`, ...)
 
 Before an engine command it checks, cheaply, that the setup matches this plugin folder. After a plugin update
@@ -47,6 +49,11 @@ def _engine(argv: list[str]) -> int:
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
     except (AttributeError, ValueError):
         pass
+    os.environ.setdefault(P.env("REPO"), str(B.ROOT))   # recipes find elements/, overlay/ and node_modules here
+    if argv[:1] == ["python"]:          # the engine's own Python, for agents' scripts (recipes, sheets)
+        return subprocess.call([sys.executable] + argv[1:])
+    if argv[:1] == ["hyperframes"]:     # the pinned HyperFrames CLI of this plugin
+        return subprocess.call([os.environ.get(P.env("NODE")) or "node", str(B.hyperframes_cli())] + argv[1:])
     sys.path.insert(0, str(B.ROOT / "src"))
     from importlib import import_module
 
