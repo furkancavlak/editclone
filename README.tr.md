@@ -1,3 +1,7 @@
+> **Kullanım şartı:** Kullanmak, kodu alıp geliştirmek ve üstüne kendi işini yapmak serbest. Alıp "ben yaptım"
+> diye sahiplenmek, kendi sisteminmiş gibi tanıtmak yasak. Video çekerken ya da paylaşırken kaynağı göster:
+> EditClone, Furkan Cavlak, https://github.com/furkancavlak/editclone (ayrıntı `LICENSE` dosyasında).
+
 # EditClone
 
 **Kurulum: Claude'a söyle** (terminaldeki Claude Code, VS Code eklentisi ya da masaüstü uygulaması):
@@ -119,4 +123,8 @@ Sözleşmeler: `docs/contracts.md` ve `schemas/`.
 
 ## Lisans
 
-MIT. `LICENSE` ve `THIRD_PARTY_NOTICES.md` dosyalarına bak.
+Bu deponun kendi kodu, MIT lisansına bir atıf şartı eklenmiş hâliyle dağıtılır. Kullanmak, değiştirmek, geliştirmek
+ve üstüne yeni iş yapmak serbesttir. Depoyu ya da ondan türeyen bir işi kendi yaptığın bir sistem gibi sunmak
+yasaktır; videoda, gönderide ya da depoda paylaşırken kaynak gösterilir. Tam metin `LICENSE` dosyasında.
+
+Üçüncü taraf parçalar: `THIRD_PARTY_NOTICES.md`.

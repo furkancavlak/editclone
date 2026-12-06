@@ -8,7 +8,7 @@ version = "0.0.1"
 description = "Measure the editing language of a reference video and apply it to your own talking footage."
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 dependencies = [
   "numpy",
   "opencv-python>=4.9",   # the same package scenedetect requires: one cv2, not two
