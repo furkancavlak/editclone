@@ -116,6 +116,23 @@ class TimeMap:
                 return item.out_start_f / self.fps + (raw_t - item.raw_start_s)
         return None
 
+    def word_time(self, start_s: float, end_s: float, edge: str = "start") -> float | None:
+        """Output seconds of a word's start (or end). A word whose start (end) was cut away but whose middle was kept is
+        anchored on its first (last) kept instant, as the caption shows it; None only when nothing of the word is kept."""
+        raw_t = end_s if edge == "end" else start_s
+        out_t = self.out_time(raw_t)
+        if out_t is not None:
+            return out_t
+        kept = []
+        for item in self.ranges:
+            end = item.raw_start_s + (item.out_end_f - item.out_start_f) / self.fps
+            lo, hi = max(start_s, item.raw_start_s), min(end_s, end)
+            if hi - lo > 1e-6:
+                kept.append((item.out_start_f / self.fps + (lo - item.raw_start_s), item.out_start_f / self.fps + (hi - item.raw_start_s)))
+        if not kept:
+            return None
+        return kept[-1][1] - 1.0 / self.fps if edge == "end" else kept[0][0]
+
     def to_json(self) -> list[dict]:
         return [{"raw_start_s": round(r.raw_start_s, 6), "raw_end_s": round(r.raw_start_s + (r.out_end_f - r.out_start_f) / self.fps, 6),
                  "out_start_f": r.out_start_f, "out_end_f": r.out_end_f} for r in self.ranges]
@@ -163,8 +180,7 @@ def word_frame(ref: dict, words: list[dict], tm: TimeMap, where: str) -> int:
     word = words[index]
     if "text" in ref and _bare(ref["text"]) != _bare(word["text"]):
         raise ValueError(f"{where}.text: {ref['text']!r} does not match word {index} {word['text']!r}")
-    raw_t = float(word["end_s"] if ref.get("edge") == "end" else word["start_s"])
-    out_t = tm.out_time(raw_t)
+    out_t = tm.word_time(float(word["start_s"]), float(word["end_s"]), ref.get("edge", "start"))
     if out_t is None:
         raise ValueError(f"{where}: word {index} {word['text']!r} lies in material that was cut away")
     frame = int(round(out_t * tm.fps)) + int(ref.get("offset_f", 0))
@@ -180,8 +196,7 @@ def resolve_refs(value: Any, words: list[dict], tm: TimeMap, where: str) -> Any:
             index = int(value["$word"])
             if not 0 <= index < len(words):
                 raise ValueError(f"{where}: word {index} does not exist")
-            raw_t = float(words[index]["end_s" if value.get("edge") == "end" else "start_s"])
-            out_t = tm.out_time(raw_t)
+            out_t = tm.word_time(float(words[index]["start_s"]), float(words[index]["end_s"]), value.get("edge", "start"))
             if out_t is None:
                 raise ValueError(f"{where}: word {index} lies in material that was cut away")
             return round(out_t, 6)

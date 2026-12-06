@@ -5,9 +5,11 @@
   "class": {"enum": ["redrawable", "partial", "not_reproducible"]}, "kind": {"enum": ["overlay", "transform", "composite"]}, "duration_f": {"type": "integer", "minimum": 1},
   "params": {"type": "object"}, "defaults": {"type": "object"},
   "learned_from": {"type": "object", "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "start_f": {"type": "integer", "minimum": 0}, "end_f": {"type": "integer", "minimum": 1}}, "required": ["sha256", "start_f", "end_f"], "additionalProperties": false},
+  "designed_from": {"type": "object", "description": "an effect designed in an editor's look for a new recording, never seen in a reference", "properties": {"editor": {"type": "string", "pattern": "^[a-z0-9_-]+$"}, "effects": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_-]+$"}}, "note": {"type": "string", "minLength": 1}}, "required": ["editor", "note"], "additionalProperties": false},
   "match": {"type": "object", "properties": {"rounds": {"type": "integer", "minimum": 0}, "left_over": {"type": "string"}}, "required": ["rounds", "left_over"], "additionalProperties": false},
   "generalization": {"type": "object", "properties": {"tests": {"type": "array", "items": {"type": "object", "properties": {"name": {"enum": ["other_text", "other_duration", "other_color", "other_aspect", "other_background", "unseen_recording"]}, "passed": {"type": "boolean"}}, "required": ["name", "passed"], "additionalProperties": false}}, "verdict": {"enum": ["general", "this_clip_only"]}}, "required": ["tests", "verdict"], "additionalProperties": false},
   "status": {"enum": ["draft", "accepted", "described"]}
  },
- "required": ["schema", "name", "title", "summary", "class", "kind", "duration_f", "params", "defaults", "learned_from", "match", "generalization", "status"], "additionalProperties": false
+ "required": ["schema", "name", "title", "summary", "class", "kind", "duration_f", "params", "defaults", "match", "generalization", "status"], "additionalProperties": false,
+ "oneOf": [{"required": ["learned_from"]}, {"required": ["designed_from"]}]
 }

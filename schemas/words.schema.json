@@ -43,6 +43,9 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1
+     },
+     "note": {
+      "type": "string"
      }
     },
     "required": [

@@ -46,6 +46,16 @@ def test_words_move_onto_the_output_and_cut_words_drop():
     assert out[2]["start_s"] == pytest.approx(2.1) and out[2]["end_s"] == pytest.approx(2.5)
 
 
+def test_a_word_whose_start_was_cut_is_anchored_where_it_is_heard():
+    """the caption keeps a word whose first instants were cut (ASR starts often come early); its anchor agrees"""
+    words = [{"i": 0, "text": "half", "start_s": 1.5, "end_s": 1.8}]
+    assert P.words_on_output(words, tm())[0]["start_s"] == 1.5
+    assert P.word_frame({"w": 0}, words, tm(), "x") == 45
+    late = [{"i": 0, "text": "late", "start_s": 1.95, "end_s": 2.3}]   # starts in the removed 1.6-2.0 s, ends kept
+    assert P.word_frame({"w": 0}, late, tm(), "x") == 48
+    assert P.resolve_refs({"$word": 0}, late, tm(), "p") == pytest.approx(1.6)
+
+
 def test_word_anchor_resolves_and_refuses_cut_material():
     words = [{"i": 0, "text": "one", "start_s": 0.5, "end_s": 0.8}, {"i": 1, "text": "gone", "start_s": 1.7, "end_s": 1.9},
              {"i": 2, "text": "three,", "start_s": 2.5, "end_s": 2.9}]
