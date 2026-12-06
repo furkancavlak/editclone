@@ -1,8 +1,16 @@
 # editmetry
 
+**Kurulum: Claude'a söyle** (terminaldeki Claude Code, VS Code eklentisi ya da masaüstü uygulaması):
+
+```
+https://github.com/furkancavlak/editmetry kur
+```
+
+Claude depoyu indirir ve her şeyi kendisi kurar; terminal açman gerekmez. (Claude: [INSTALL.md](INSTALL.md) dosyasını izle.)
+
 Claude'a bitmiş bir video göster. Her kareyi izler, editörün nasıl kurguladığını çözer, editörün efektlerini kendi koduyla yeniden çizer ve bunları senin kendi kaydına uygular.
 
-editmetry bir Claude Code eklentisidir: bir skill ve kendini kuran küçük bir motor. Zekâ, Claude Code içinde çalıştırdığın modellerdedir; motor onların bakacağı şeyi hazırlar, yazdıklarını denetler ve sonucu çıkarır. Motor hiçbir zaman modeli kendisi çağırmaz.
+editmetry bir Claude Code skill'i ve kendini kuran küçük bir motordur. Zekâ, Claude Code içinde çalıştırdığın modellerdedir; motor onların bakacağı şeyi hazırlar, yazdıklarını denetler ve sonucu çıkarır. Motor hiçbir zaman modeli kendisi çağırmaz.
 
 ## Durum (Aralık 2026)
 
@@ -67,18 +75,23 @@ Pahalı kısım öğrenmedir ve editör başına bir kez olur; öğrenilmiş edi
 
 ## Kurulum
 
-Claude Code içinde:
+Herhangi bir Claude Code'da (terminal, VS Code eklentisi, masaüstü uygulaması) Claude'a söyle:
 
 ```
-/plugin marketplace add furkancavlak/editmetry
-/plugin install editmetry@editmetry
+https://github.com/furkancavlak/editmetry kur
 ```
 
-Sonra Claude'a kendi cümlenle söyle: "bu bitmiş videolardan editörü öğren: ...", "ham kaydımı <editör adı> ile editle". İlk kullanımda Claude her şeyi kendisi kurar (yaklaşık 2,5 GB indirme, 4-5 GB disk, bağlantıya göre 15-45 dakika, bir kez; NVIDIA GPU varsa ~1,1 GB daha); terminal açman gerekmez. Bir sistem aracı senin iznini isterse (örneğin Linux'ta FFmpeg), Claude sana çalıştıracağın tek komutu gösterir.
+(İngilizcesi de olur: "install https://github.com/furkancavlak/editmetry". Adres yerine yerel bir klasör ya da `.bundle` dosyası da aynı çalışır.) Claude [INSTALL.md](INSTALL.md) dosyasını izler: depoyu `~/editmetry` klasörüne indirir, skill'i motorun tam yolu içine yazılmış olarak `~/.claude/skills/editmetry/` altına kopyalar ve kurulumu arka planda çalıştırır (yaklaşık 2,5 GB indirme, 4-5 GB disk, bağlantıya göre 15-45 dakika, bir kez; NVIDIA GPU varsa ~1,1 GB daha). Terminal açman gerekmez. Bir sistem aracı senin iznini isterse (örneğin Linux'ta git ya da FFmpeg), Claude sana çalıştıracağın tek komutu gösterir.
+
+Sonra Claude'a kendi cümlenle söyle: "bu bitmiş videolardan editörü öğren: ...", "ham kaydımı <editör adı> ile editle". Güncellemek için: "editmetry'yi güncelle" (Claude klasörü günceller ve kurulumu yeniden çalıştırır).
 
 Kurulumun bilgisayara koydukları: `~/.editmetry/` altında motorun Python ortamı (Node.js yoksa ya da eskiyse taşınabilir Node da oraya), FFmpeg yoksa winget (Windows) ya da Homebrew (macOS) ile, HyperFrames ve başsız Chrome'u, Hugging Face önbelleğine konuşma modeli (faster-whisper large-v3-turbo), yazı kapısı için OCR ağırlıkları ve `~/editmetry-library` altında kütüphanen. Konuşma, NVIDIA GPU'da yalnız orada bir deneme yazıya dökme çalışırsa koşar; yoksa işlemcide (aynı kelimeler, daha yavaş). `editmetry where` bütün yolları gösterir; `editmetry setup` her zaman yeniden çalıştırılabilir ve var olanı atlar.
 
-Depo gizliyken bu iki komut için depoya git erişimin gerekir (örneğin `gh auth login`). Oturum yerine kabuktan: `claude plugin marketplace add furkancavlak/editmetry` ve `claude plugin install editmetry@editmetry`.
+Depo gizliyken indirmek için depoya git erişimin gerekir (örneğin `gh auth login`).
+
+**Ya da eklenti olarak** (`/plugin` komutunun olduğu yerde, örneğin terminaldeki Claude Code; VS Code eklentisinde yok): `/plugin marketplace add furkancavlak/editmetry`, sonra `/plugin install editmetry@editmetry`; kabuktan: `claude plugin marketplace add furkancavlak/editmetry` ve `claude plugin install editmetry@editmetry`. İkisinden birini kullan, ikisini birden değil.
+
+**Kodu dosyayla taşımak** (GitHub'a ağ yoksa): `python scripts/bundle.py editmetry.bundle` varsayılan dalı olan bir bundle yazar ve klonlandığını kanıtlar; öbür bilgisayarda Claude'a "<editmetry.bundle yolu> kur" de.
 
 ## Geliştirici kurulumu (katkı verenler)
 
@@ -96,9 +109,9 @@ Depo gizliyken bu iki komut için depoya git erişimin gerekir (örneğin `gh au
 3. **Konuşma modeli, bir kez.** Motor hiçbir şey indirmez (yalnız `editmetry setup` indirir). Whisper modelini Hugging Face önbelleğine kendin çek:
    `python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"`. NVIDIA GPU yoksa işlemcide (int8) çalışır: daha yavaş, aynı kelimeler.
 4. **Denetle:** `editmetry doctor`. Her `MISSING` satırı ne çalıştırılacağını söyler. Son satır `RESULT: READY` olmalı.
-5. **Skill:** klasörü bir oturumluk eklenti olarak yükle: `claude --plugin-dir <klasör>`. İçindeki `bin/editmetry` başlatıcısı `~/.editmetry` altındaki kullanıcı ortamını kullanır (bir kez `bin/editmetry setup` çalıştır; motoru bu klasörden düzenlenebilir kurar); `.venv` testler için senin kalır.
+5. **Skill:** klasörü bir oturumluk eklenti olarak yükle: `claude --plugin-dir <klasör>`. İçindeki `bin/editmetry` başlatıcısı `~/.editmetry` altındaki kullanıcı ortamını kullanır (bir kez `bin/editmetry setup --no-install-skill` çalıştır; motoru bu klasörden düzenlenebilir kurar; `--no-install-skill` olmadan skill'i düz kurulumdaki gibi `~/.claude/skills/` altına da kopyalar); `.venv` testler için senin kalır.
 6. **Testler (isteğe bağlı):** `python -m pytest -m "not slow"` (hızlı), `python -m pytest` (hepsi, render'lar dahil).
-7. **Eklenti dosyaları:** `.claude-plugin/plugin.json` ve `.claude-plugin/marketplace.json`; `claude plugin validate .` ile denetle. Kurulum `scripts/bootstrap.py` (yalnız standart kütüphane), başlatıcı `bin/editmetry` ve `bin/editmetry.cmd` arkasındaki `scripts/launch.py`. Ürün adı geçici: `docs/RENAME.md` adın geçtiği her yeri listeler.
+7. **Eklenti dosyaları:** `.claude-plugin/plugin.json` ve `.claude-plugin/marketplace.json`; `claude plugin validate .` ile denetle. Kurulum `scripts/bootstrap.py` (yalnız standart kütüphane; düz klonda skill'i de kurar, bkz. `INSTALL.md`), başlatıcı `bin/editmetry` ve `bin/editmetry.cmd` arkasındaki `scripts/launch.py`. Ürün adı geçici: `docs/RENAME.md` adın geçtiği her yeri listeler.
 
 Ayarlar, hepsi isteğe bağlı: `EDITMETRY_HOME` (kullanıcı ortamı klasörü; varsayılan `~/.editmetry`), `EDITMETRY_LIBRARY` (kütüphane klasörü; varsayılan `~/editmetry-library`), `EDITMETRY_CACHE`, `EDITMETRY_FFMPEG` / `EDITMETRY_FFPROBE` / `EDITMETRY_NODE`, `EDITMETRY_HYPERFRAMES`, ses zinciri ayarları. `EDITMETRY_REPO` ayarlanmak zorunda değil: motor tarifleri bu klasöre kendisi yönlendirir.
 

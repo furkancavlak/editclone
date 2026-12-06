@@ -14,12 +14,18 @@ The intelligence is in the models you run; the plugin gives tools and briefs. Th
 
 ## The engine command
 
-Every engine command in this skill and its briefs is written `editmetry <command>`. The plugin puts `editmetry` on the PATH of the Bash tool (and of the PowerShell tool on Windows). If a shell says it is not found, call it by its full path instead:
+Every engine command in this skill and its briefs is written `editmetry <command>`. What that means depends on how this skill was installed; for a plain install (the repository cloned, see `INSTALL.md`) the setup rewrites the part between the two markers below in its copy of this file.
+
+<!-- engine-command -->
+Installed as a Claude Code plugin: the plugin puts `editmetry` on the PATH of the Bash tool (and of the PowerShell tool on Windows). If a shell says it is not found, call it by its full path instead:
 
 - Bash (macOS, Linux, Git Bash): `sh "${CLAUDE_PLUGIN_ROOT}/bin/editmetry" <command>`
 - PowerShell or cmd: `& "${CLAUDE_PLUGIN_ROOT}/bin/editmetry.cmd" <command>`
 
-Give that same line to every agent you spawn (watchers, builders, planner), so they call the engine the same way. Never run `python -m editmetry` from a source checkout and never make a virtual environment yourself: the launcher keeps the engine in its own environment in the user's home folder (`~/.editmetry`) and re-links it after a plugin update. Two helpers for agents' own scripts: `editmetry python FILE` (the engine's Python and settings) and `editmetry hyperframes ...` (the plugin's pinned HyperFrames CLI). `editmetry where` prints where everything lives.
+If `${CLAUDE_PLUGIN_ROOT}` above is shown literally (not replaced by a folder), this is not a plugin install: read `ENGINE.md` next to this file for the engine command, or, when there is none, follow `INSTALL.md` of the repository.
+<!-- /engine-command -->
+
+Give that same line to every agent you spawn (watchers, builders, planner), so they call the engine the same way. Never run `python -m editmetry` from a source checkout and never make a virtual environment yourself: the launcher keeps the engine in its own environment in the user's home folder (`~/.editmetry`) and re-links it after an update. Two helpers for agents' own scripts: `editmetry python FILE` (the engine's Python and settings) and `editmetry hyperframes ...` (the plugin's pinned HyperFrames CLI). `editmetry where` prints where everything lives.
 
 ## Setup (automatic, before anything else)
 
@@ -35,9 +41,11 @@ The user only talks; you do the setup. Do not ask them to open a terminal.
    - `SETUP: READY` -> continue with the user's request.
    - `SETUP: NEEDS THE USER` -> a system tool could not be installed without them (no admin rights, a prompt). Show the user the exact command printed under `ASK THE USER TO RUN`, ask them to run it once (or offer to run it yourself if they agree), then run `editmetry setup` again.
    - `SETUP: FAILED` or `NOT READY` -> read the lines above it and the log it names; fix what is fixable (disk space, a network error: run it again) and tell the user plainly what is missing.
-4. Re-running `editmetry setup` is always safe and fast when nothing changed. After a plugin update the launcher re-links the engine by itself before the next command.
+4. Re-running `editmetry setup` is always safe and fast when nothing changed. After an update the launcher re-links the engine (and, for a plain install, copies this skill again) by itself before the next command.
 
-What the setup installs and where: a Python virtual environment with the engine and its packages in `~/.editmetry/venv`; FFmpeg (winget on Windows, Homebrew on macOS) if missing; Node.js (portable, into `~/.editmetry/tools`) if missing or older than 22.19; HyperFrames into the plugin folder and its headless Chrome into `~/.cache/hyperframes`; the speech model (faster-whisper large-v3-turbo) into the Hugging Face cache; OCR weights into `~/.EasyOCR/model`; the library folder `~/editmetry-library` unless `EDITMETRY_LIBRARY` is set. Speech runs on the GPU only when a test transcription on it worked, else on the CPU (same words, slower). Its decisions are in `~/.editmetry/config.json`; anything the user sets in the environment wins.
+**"Update editmetry"** ("editmetry'yi güncelle"): plugin install -> `/plugin update editmetry@editmetry` (or `claude plugin update editmetry@editmetry`). Plain install -> `git -C <the clone> pull --ff-only` (the clone's folder is named in the lines above), then `editmetry setup` in the background; it copies the new skill over this one. Tell the user that a changed skill is read by Claude in the next conversation.
+
+What the setup installs and where: a Python virtual environment with the engine and its packages in `~/.editmetry/venv`; FFmpeg (winget on Windows, Homebrew on macOS) if missing; Node.js (portable, into `~/.editmetry/tools`) if missing or older than 22.19; HyperFrames into the plugin folder (or the clone) and its headless Chrome into `~/.cache/hyperframes`; the speech model (faster-whisper large-v3-turbo) into the Hugging Face cache; OCR weights into `~/.EasyOCR/model`; the library folder `~/editmetry-library` unless `EDITMETRY_LIBRARY` is set. Speech runs on the GPU only when a test transcription on it worked, else on the CPU (same words, slower). Its decisions are in `~/.editmetry/config.json`; anything the user sets in the environment wins.
 
 ## Models
 

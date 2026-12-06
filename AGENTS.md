@@ -1,5 +1,7 @@
 # Rules for agents working in this repository
 
+Installing or updating the product for a user (not changing its code)? Follow `INSTALL.md` instead of this file.
+
 Read `docs/contracts.md` before writing code. It is binding. If your task brief and the contract disagree, stop and report it.
 
 ## Boundaries

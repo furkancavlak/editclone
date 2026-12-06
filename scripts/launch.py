@@ -6,8 +6,9 @@
     editmetry hyperframes ... the plugin's pinned HyperFrames CLI (render, lint, ...)
     editmetry <command> ...   the engine (`editmetry doctor`, `editmetry prepare ...`, ...)
 
-Before an engine command it checks, cheaply, that the setup matches this plugin folder. After a plugin update
-(new folder) it re-runs the setup, which then only re-links the engine and HyperFrames (seconds to a minute).
+Before an engine command it checks, cheaply, that the setup matches this folder (plugin or plain clone). After a
+plugin update (new folder) or a `git pull` that changed the skill or the packages it re-runs the setup, which then
+only re-links the engine and HyperFrames and copies the skill again (seconds to a minute).
 On a computer that was never set up it does not start a long install inside a command: it exits 3 and says
 to run `editmetry setup` first.
 
@@ -72,7 +73,8 @@ def main(argv: list[str]) -> int:
               "takes 15-45 minutes; run it in the background)." % (P.DISPLAY, P.PACKAGE), file=sys.stderr)
         return NOT_SET_UP
     if not B.is_installed():
-        print("[%s] the plugin changed since the last setup; updating the environment first" % P.PACKAGE, file=sys.stderr)
+        print("[%s] the code changed since the last setup (plugin update or git pull); updating first" % P.PACKAGE,
+              file=sys.stderr)
         rc = B.main([]) if _in_venv() else subprocess.call([str(B.venv_python()), str(HERE / "bootstrap.py")],
                                                            env=B.child_env())
         if rc not in (0,):

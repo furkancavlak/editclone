@@ -3,6 +3,7 @@ relies on before every command. The full setup (downloads) is proven by hand, no
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -72,3 +73,96 @@ def test_where_reports_paths_without_installing(empty_home):
     info = json.loads(r.stdout)
     assert r.returncode == 1 and info["installed"] is False
     assert Path(info["home"]) == empty_home and not empty_home.exists()
+
+
+# ---------------------------------------------------------------- plain install: the skill copy (INSTALL.md)
+
+@pytest.fixture()
+def claude_home(tmp_path, monkeypatch, empty_home):
+    d = tmp_path / "claude config İ"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(d))
+    monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
+    return d
+
+
+def test_plugin_folder_is_told_apart_from_a_clone(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
+    assert B.running_as_plugin(tmp_path / ".claude" / "plugins" / "cache" / "editmetry" / "editmetry" / "28a72a7") is True
+    assert B.running_as_plugin(tmp_path / "editmetry") is False
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "editmetry"))
+    assert B.running_as_plugin(tmp_path / "editmetry") is True
+
+
+def test_skill_name_comes_from_the_frontmatter():
+    assert B.skill_name() == "editmetry"
+
+
+def test_skill_copy_carries_the_full_engine_command(claude_home):
+    cfg: dict = {}
+    B.step_skill(cfg, force=False)
+    target = claude_home / "skills" / B.skill_name()
+    assert cfg["skill"]["dir"] == str(target) and B.skill_current(cfg)
+    skill = (target / "SKILL.md").read_text(encoding="utf-8")
+    lines = B.launchers()
+    assert lines["bash"] in skill and (B.ROOT / "bin" / lines["name"]).is_file()
+    assert "NOT on the PATH" in skill and "Installed as a Claude Code plugin" not in skill
+    for md in target.rglob("*.md"):
+        text = md.read_text(encoding="utf-8")
+        assert "${CLAUDE_PLUGIN_ROOT}" not in text and "${CLAUDE_SKILL_DIR}" not in text, md.name
+    assert B.ROOT.as_posix() + "/docs/contracts.md" in skill
+    note = (target / B.ENGINE_NOTE).read_text(encoding="utf-8")
+    assert note.startswith(B.ENGINE_MARK) and "fingerprint: %s" % cfg["skill"]["fp"] in note
+    assert (target / "models.json").is_file() and (target / "references" / "watcher.md").is_file()
+    # the repository's own skill keeps the plugin wording
+    assert "Installed as a Claude Code plugin" in (B.ROOT / "skill" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_skill_copy_is_idempotent_and_replaced_when_stale(claude_home):
+    cfg: dict = {}
+    B.step_skill(cfg, force=False)
+    target = Path(cfg["skill"]["dir"])
+    (target / "stale.txt").write_text("left from an older version", encoding="utf-8")
+    B.step_skill(cfg, force=False)                   # same skill: nothing copied
+    assert (target / "stale.txt").is_file()
+    cfg["skill"]["fp"] = "0" * 16                   # what a `git pull` that changed skill/ looks like to the launcher
+    assert B.skill_current(cfg) is False
+    B.step_skill(cfg, force=True)
+    assert not (target / "stale.txt").exists() and B.skill_current(cfg)
+    assert sorted(p.name for p in target.parent.iterdir()) == [target.name]   # no staging folders left
+
+
+def test_skill_copy_never_replaces_a_foreign_skill(claude_home):
+    target = claude_home / "skills" / B.skill_name()
+    target.mkdir(parents=True)
+    (target / "SKILL.md").write_text("someone else's skill", encoding="utf-8")
+    with pytest.raises(B.StepError):
+        B.step_skill({}, force=True)
+    assert (target / "SKILL.md").read_text(encoding="utf-8") == "someone else's skill"
+
+
+# ---------------------------------------------------------------- bundles clone with a branch checked out
+
+def _git(cwd, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=cwd, check=True,
+                   capture_output=True)
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_bundle_has_a_head_and_clones_with_files(tmp_path, monkeypatch):
+    import bundle as G
+    repo = tmp_path / "repo İ"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "README.md").write_text("x", encoding="utf-8")
+    _git(repo, "add", "README.md")
+    _git(repo, "commit", "-q", "-m", "one")
+    _git(repo, "switch", "-q", "-c", "other")        # HEAD on another branch, like a lane worktree
+    monkeypatch.setattr(G, "ROOT", repo)
+    old = tmp_path / "old.bundle"
+    _git(repo, "bundle", "create", str(old), "main")  # the old way: no HEAD, a plain clone is empty
+    assert G.prove(old, "main")[0].startswith("the bundle has no HEAD")
+    out = tmp_path / "out dir" / "new.bundle"
+    assert G.main([str(out)]) == 0
+    assert G.prove(out, "main") == ("", "")
+    assert not (tmp_path / "wt").exists()
+    assert subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout.count("\n") == 1

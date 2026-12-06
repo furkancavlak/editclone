@@ -3,7 +3,14 @@
 
 Run by the launcher (`bin/editmetry setup`) or directly with any Python 3.10+:  python scripts/bootstrap.py
 
+Two ways the code reaches a computer, one setup for both:
+  - as a Claude Code plugin (Claude Code copies it under ~/.claude/plugins/ and puts bin/ on the PATH);
+  - as a plain clone (INSTALL.md: Claude clones the repository to ~/editmetry). Then step 0 copies skill/ into
+    Claude Code's skills folder and writes this clone's launcher path into the copy, so the skill can call the
+    engine without anything on the PATH. `--install-skill` / `--no-install-skill` override the automatic choice.
+
 What it does, each step skipped when already done:
+  0. plain clone only: installs the skill (~/.claude/skills/<name>/, a copy, never a link)
   1. finds Python 3.12+ (installs it user-level with uv / winget / brew when none is there)
   2. creates a virtual environment in the per-user folder (~/.editmetry/venv; EDITMETRY_HOME moves it)
   3. installs the engine from this plugin folder, editable, with the ocr and loudness extras
@@ -45,7 +52,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import product as P  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]      # the plugin folder (changes on every plugin update)
+ROOT = Path(__file__).resolve().parents[1]      # the plugin folder (changes on every plugin update) or the clone
 SETUP_VERSION = 1                                # bump when an existing setup must re-run after an update
 WIN = os.name == "nt"
 MAC = sys.platform == "darwin"
@@ -212,7 +219,144 @@ def is_installed(cfg: dict | None = None) -> bool:
     extras = cfg.get("extras", list(EXTRAS_DEFAULT))
     return venv_python().is_file() and cfg.get("root") == str(ROOT) \
         and cfg.get("engine_fp") == engine_fingerprint(extras) and hyperframes_cli().is_file() \
-        and hyperframes_installed() == hyperframes_wanted()
+        and hyperframes_installed() == hyperframes_wanted() and skill_current(cfg)
+
+
+# ---------------------------------------------------------------- 0 the skill (plain clone only)
+
+SKILL_SRC = ROOT / "skill"
+ENGINE_NOTE = "ENGINE.md"                       # written into the installed copy; marks the folder as ours to replace
+ENGINE_MARK = "<!-- installed by scripts/bootstrap.py; replaced on every setup, do not edit -->"
+BLOCK_START, BLOCK_END = "<!-- engine-command -->", "<!-- /engine-command -->"
+SKILL_FORMAT = 1                                # bump when the installed copy must be rewritten after an update
+
+
+def running_as_plugin(root: Path = ROOT) -> bool:
+    """True when Claude Code installed this folder as a plugin (then bin/ is on the PATH and the skill is loaded
+    from here); False for a plain clone."""
+    env = os.environ.get("CLAUDE_PLUGIN_ROOT", "")
+    try:
+        if env and Path(env).resolve() == root.resolve():
+            return True
+    except OSError:
+        pass
+    parts = [p.lower() for p in root.resolve().parts]
+    return any(a == "plugins" and b in ("cache", "marketplaces") for a, b in zip(parts, parts[1:]))
+
+
+def skill_name(src: Path = SKILL_SRC) -> str:
+    """The skill's `name:` from its frontmatter (one place for the name: skill/SKILL.md)."""
+    text = (src / "SKILL.md").read_text(encoding="utf-8")
+    m = re.search(r"^name:\s*([A-Za-z0-9._-]+)\s*$", text.split("\n---", 1)[0], re.M)
+    if not m:
+        raise StepError("skill/SKILL.md has no `name:` in its frontmatter")
+    return m.group(1)
+
+
+def claude_dir() -> Path:
+    """Claude Code's per-user folder (CLAUDE_CONFIG_DIR moves it, like Claude Code itself)."""
+    d = os.environ.get("CLAUDE_CONFIG_DIR", "")
+    return Path(d).expanduser() if d else Path.home() / ".claude"
+
+
+def skill_target() -> Path:
+    return claude_dir() / "skills" / skill_name()
+
+
+def launchers(root: Path = ROOT) -> dict:
+    """The engine command of this folder by its full path: the bin/ file name is the command name."""
+    cmd = sorted(root.glob("bin/*.cmd"))
+    name = cmd[0].stem if cmd else P.PACKAGE
+    out = {"name": name, "bash": 'sh "%s"' % (root / "bin" / name).as_posix()}
+    if WIN:
+        out["powershell"] = '& "%s"' % (root / "bin" / (name + ".cmd"))
+    return out
+
+
+def skill_fingerprint(root: Path = ROOT) -> str:
+    h = hashlib.sha256(("%s|%s|%d" % (root, claude_dir(), SKILL_FORMAT)).encode("utf-8"))
+    src = root / "skill"
+    for p in sorted(src.rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts:
+            h.update(p.relative_to(src).as_posix().encode("utf-8") + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
+
+
+def skill_current(cfg: dict) -> bool:
+    """Plain clone: the installed copy exists and was made from the skill/ that is here now (a `git pull` that changed
+    the skill makes the launcher run the setup again, which copies it again). Plugin: nothing to check."""
+    sk = cfg.get("skill")
+    if not sk:
+        return True
+    return (Path(sk.get("dir", "")) / "SKILL.md").is_file() and sk.get("fp") == skill_fingerprint()
+
+
+def _note_fingerprint(folder: Path) -> str:
+    try:
+        m = re.search(r"^fingerprint: (\w+)$", (folder / ENGINE_NOTE).read_text(encoding="utf-8"), re.M)
+    except OSError:
+        return ""
+    return m.group(1) if m else ""
+
+
+def _plain_block(lines: dict) -> str:
+    rows = ["In this installation `%s` is NOT on the PATH. Every `%s <command>` in this skill and its briefs means:"
+            % (lines["name"], lines["name"]), ""]
+    rows.append("- Bash tool (Git Bash, macOS, Linux): `%s <command>`" % lines["bash"])
+    if "powershell" in lines:
+        rows.append("- PowerShell or cmd: `%s <command>`" % lines["powershell"])
+    rows += ["", "Use these lines exactly (quotes included) and give them to every agent you spawn. The code is the clone "
+             "`%s`. This copy of the skill is rewritten by every setup; do not edit it." % ROOT.as_posix()]
+    return "\n".join(rows)
+
+
+def _rewrite_copy(stage: Path, target: Path, lines: dict) -> None:
+    """Make the copied skill work without the plugin: the engine command by its full path, and the placeholders
+    Claude Code fills only for plugins replaced by real paths."""
+    for md in stage.rglob("*.md"):
+        text = md.read_text(encoding="utf-8")
+        if BLOCK_START in text and BLOCK_END in text:
+            head, rest = text.split(BLOCK_START, 1)
+            text = head + BLOCK_START + "\n" + _plain_block(lines) + "\n" + BLOCK_END + rest.split(BLOCK_END, 1)[1]
+        text = text.replace("${CLAUDE_PLUGIN_ROOT}", ROOT.as_posix()).replace("${CLAUDE_SKILL_DIR}", target.as_posix())
+        md.write_text(text, encoding="utf-8", newline="\n")
+
+
+def step_skill(cfg: dict, force: bool) -> None:
+    """Copy skill/ into Claude Code's skills folder (a copy: links need admin rights on Windows) and write this
+    clone's engine command into it. Replaces only a folder it made itself (it carries ENGINE.md)."""
+    target = skill_target()
+    fp = skill_fingerprint()
+    lines = launchers()
+    if not force and (target / "SKILL.md").is_file() and _note_fingerprint(target) == fp:
+        cfg["skill"] = {"dir": str(target), "fp": fp}
+        say("skill: up to date (%s)" % target)
+        return
+    if target.exists() and not (target / ENGINE_NOTE).is_file():
+        raise StepError("%s already holds a skill this setup did not install; rename or remove it (or run setup with "
+                        "--no-install-skill), then run setup again" % target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stage, old = target.with_name("." + target.name + ".new"), target.with_name("." + target.name + ".old")
+    for d in (stage, old):                 # leftovers of an interrupted run; both names are ours
+        if d.exists():
+            shutil.rmtree(d)
+    shutil.copytree(SKILL_SRC, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    _rewrite_copy(stage, target, lines)
+    note = [ENGINE_MARK, "", "# Engine of this skill", "",
+            "- code (a clone of the repository): `%s`" % ROOT.as_posix(),
+            "- engine command, Bash tool: `%s <command>`" % lines["bash"]]
+    if "powershell" in lines:
+        note.append("- engine command, PowerShell or cmd: `%s <command>`" % lines["powershell"])
+    note += ["- update: `git -C \"%s\" pull --ff-only`, then `%s setup`" % (ROOT.as_posix(), lines["bash"]),
+             "", "fingerprint: %s" % fp, ""]
+    (stage / ENGINE_NOTE).write_text("\n".join(note), encoding="utf-8", newline="\n")
+    if target.exists():
+        os.replace(target, old)
+    os.replace(stage, target)
+    if old.exists():
+        shutil.rmtree(old)
+    cfg["skill"] = {"dir": str(target), "fp": fp}
+    say("skill: installed for Claude Code at %s (a copy; engine command: %s)" % (target, lines["bash"]))
 
 
 # ---------------------------------------------------------------- 1-2 Python and the venv
@@ -766,7 +910,9 @@ def acquire_lock() -> Path:
 # ---------------------------------------------------------------- main
 
 def where(cfg: dict) -> dict:
-    return {"plugin_root": str(ROOT), "home": str(home()), "venv_python": str(venv_python()), "config": str(config_path()),
+    return {"plugin_root": str(ROOT), "mode": "plugin" if running_as_plugin() else "clone",
+            "engine_command": launchers(), "skill": (cfg.get("skill") or {}).get("dir", ""),
+            "home": str(home()), "venv_python": str(venv_python()), "config": str(config_path()),
             "log": str(home() / "setup.log"), "installed": is_installed(cfg),
             "doctor_ready": bool(cfg.get("ready")), "env": cfg.get("env", {})}
 
@@ -779,6 +925,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-speech", action="store_true", help="do not download the speech model now")
     ap.add_argument("--no-cuda-libs", action="store_true", help="never install the CUDA libraries; use the CPU when they are missing")
     ap.add_argument("--dev", action="store_true", help="also install the test tools (pytest)")
+    sk = ap.add_mutually_exclusive_group()
+    sk.add_argument("--install-skill", dest="install_skill", action="store_true", default=None,
+                    help="copy the skill into Claude Code's skills folder (default for a plain clone, not for a plugin)")
+    sk.add_argument("--no-install-skill", dest="install_skill", action="store_false", help="never copy the skill")
     args = ap.parse_args(argv)
     cfg = load_config()
     if args.check:
@@ -804,6 +954,16 @@ def main(argv: list[str] | None = None) -> int:
         if free < 6 and not cfg.get("engine_fp"):
             say("warning: only %.1f GB free at %s; the first setup needs about 4-5 GB" % (free, home()))
         cfg["ready"] = False
+        if args.install_skill is not None:
+            cfg["install_skill"] = args.install_skill      # remembered for the launcher's automatic re-runs
+        install_skill = cfg.get("install_skill")
+        if install_skill is None:
+            install_skill = not running_as_plugin()
+        if install_skill:          # first: a file copy, so the skill is there even if a long download fails later
+            step_skill(cfg, args.force)
+        else:
+            cfg.pop("skill", None)
+        save_config(cfg)
         step_venv(cfg)
         extras = step_engine(cfg, extras, args.force)
         if "ocr" not in extras:
@@ -840,6 +1000,10 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         lock.unlink(missing_ok=True)
     took = time.time() - started
+    if cfg.get("skill"):
+        lines = launchers()
+        say("skill: %s; engine command: %s%s" % (cfg["skill"]["dir"], lines["bash"],
+                                                 " (PowerShell: %s)" % lines["powershell"] if "powershell" in lines else ""))
     if humans:
         for h in humans:
             say("missing: %s" % h.what)

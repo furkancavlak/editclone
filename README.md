@@ -1,8 +1,16 @@
 # editmetry
 
+**Install: tell Claude** (Claude Code in a terminal, in VS Code or in the desktop app):
+
+```
+install https://github.com/furkancavlak/editmetry
+```
+
+Claude clones it and sets everything up by itself; you never open a terminal. (Claude: follow [INSTALL.md](INSTALL.md).)
+
 Show Claude a finished video. It watches every frame, works out how the editor edits, re-draws the editor's effects in its own code, and applies them to your own recording.
 
-editmetry is a Claude Code plugin (a skill plus a small engine that sets itself up). The intelligence is in the models you run inside Claude Code; the engine prepares what they look at, checks what they write and renders the result. The engine never calls a model.
+editmetry is a Claude Code skill plus a small engine that sets itself up. The intelligence is in the models you run inside Claude Code; the engine prepares what they look at, checks what they write and renders the result. The engine never calls a model.
 
 ## Status (December 2026)
 
@@ -73,18 +81,23 @@ Videos you learn from never leave your computer. A library record holds descript
 
 ## Install
 
-In Claude Code:
+Tell Claude, in any Claude Code (terminal, VS Code extension, desktop app):
 
 ```
-/plugin marketplace add furkancavlak/editmetry
-/plugin install editmetry@editmetry
+install https://github.com/furkancavlak/editmetry
 ```
 
-Then just ask Claude, in your own words: "learn this editor from these finished videos: ...", "edit my raw recording with <editor name>". On first use Claude sets everything up by itself (about 2.5 GB of downloads, 4-5 GB of disk, 15-45 minutes depending on the connection, once; ~1.1 GB more with an NVIDIA GPU); you never open a terminal. If a system tool needs your permission (for example FFmpeg on Linux), Claude shows you the one command to run.
+(Turkish works too: "https://github.com/furkancavlak/editmetry kur". A local folder or a `.bundle` file instead of the URL works the same.) Claude follows [INSTALL.md](INSTALL.md): it clones the repository to `~/editmetry`, copies the skill into `~/.claude/skills/editmetry/` with the engine's full path written into it, and runs the setup in the background (about 2.5 GB of downloads, 4-5 GB of disk, 15-45 minutes depending on the connection, once; ~1.1 GB more with an NVIDIA GPU). You never open a terminal. If a system tool needs your permission (for example git or FFmpeg on Linux), Claude shows you the one command to run.
+
+Then just ask Claude, in your own words: "learn this editor from these finished videos: ...", "edit my raw recording with <editor name>". To update: "update editmetry" (Claude pulls the clone and runs the setup again).
 
 What the setup puts on your computer: a Python environment with the engine in `~/.editmetry/` (portable Node.js there too when yours is missing or old), FFmpeg through winget (Windows) or Homebrew (macOS) when missing, HyperFrames and its headless Chrome, the speech model (faster-whisper large-v3-turbo) in the Hugging Face cache, OCR weights for the text gate, and your library in `~/editmetry-library`. Speech uses your NVIDIA GPU only when a test transcription on it works; otherwise the CPU (same words, slower). `editmetry where` shows every path; `editmetry setup` can be run again at any time and skips what is already there.
 
-While this repository is private, the two commands need your git access to it (for example `gh auth login`). From a shell instead of a session: `claude plugin marketplace add furkancavlak/editmetry` and `claude plugin install editmetry@editmetry`.
+While this repository is private, cloning needs your git access to it (for example `gh auth login`).
+
+**Or as a plugin** (where `/plugin` is available, e.g. Claude Code in a terminal; not in the VS Code extension): `/plugin marketplace add furkancavlak/editmetry`, then `/plugin install editmetry@editmetry`; from a shell: `claude plugin marketplace add furkancavlak/editmetry` and `claude plugin install editmetry@editmetry`. Use one way, not both.
+
+**Moving the code by file** (no network to GitHub): `python scripts/bundle.py editmetry.bundle` writes a bundle with a default branch and proves that it clones; on the other computer tell Claude "install <path to editmetry.bundle>".
 
 ## Install for development (contributors)
 
@@ -102,9 +115,9 @@ While this repository is private, the two commands need your git access to it (f
 3. **Speech model, once.** The engine never downloads anything (only `editmetry setup` does). Fetch the Whisper model into your Hugging Face cache yourself:
    `python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"`. Without an NVIDIA GPU it runs on the CPU (int8): slower, same words.
 4. **Check:** `editmetry doctor`. Every `MISSING` line says what to run. The last line must be `RESULT: READY`.
-5. **Skill:** load the checkout as a plugin for one session: `claude --plugin-dir <checkout>`. Its `bin/editmetry` launcher uses the per-user environment in `~/.editmetry` (run `bin/editmetry setup` once; it installs the engine from this checkout, editable); your `.venv` stays yours for tests.
+5. **Skill:** load the checkout as a plugin for one session: `claude --plugin-dir <checkout>`. Its `bin/editmetry` launcher uses the per-user environment in `~/.editmetry` (run `bin/editmetry setup --no-install-skill` once; it installs the engine from this checkout, editable; without `--no-install-skill` it would also copy the skill into `~/.claude/skills/`, as for a plain install); your `.venv` stays yours for tests.
 6. **Tests (optional):** `python -m pytest -m "not slow"` (fast), `python -m pytest` (all, renders included).
-7. **Plugin manifests:** `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; check them with `claude plugin validate .`. The setup is `scripts/bootstrap.py` (standard library only), the launcher `scripts/launch.py` behind `bin/editmetry` and `bin/editmetry.cmd`. The product name is temporary: `docs/RENAME.md` lists every place it lives.
+7. **Plugin manifests:** `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; check them with `claude plugin validate .`. The setup is `scripts/bootstrap.py` (standard library only; for a plain clone it also installs the skill, see `INSTALL.md`), the launcher `scripts/launch.py` behind `bin/editmetry` and `bin/editmetry.cmd`. The product name is temporary: `docs/RENAME.md` lists every place it lives.
 
 Settings, all optional: `EDITMETRY_HOME` (the per-user environment folder; default `~/.editmetry`), `EDITMETRY_LIBRARY` (the library folder; default `~/editmetry-library`), `EDITMETRY_CACHE`, `EDITMETRY_FFMPEG` / `EDITMETRY_FFPROBE` / `EDITMETRY_NODE`, `EDITMETRY_HYPERFRAMES`, the voice settings above. `EDITMETRY_REPO` does not need to be set: the engine points recipes at this checkout itself.
 

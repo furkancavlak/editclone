@@ -16,12 +16,21 @@ Find everything at any time with `git grep -n -i editmetry` (about 190 files tod
 | `scripts/product.py` | `DISPLAY` (the name in messages). `PACKAGE`, `ENV`, `HOME_DIR`, `LIBRARY_DIR` are layer 2. |
 | `README.md`, `README.tr.md` | title, first paragraph, the two install lines, the `editmetry where` / `editmetry setup` mentions. |
 | `bin/editmetry`, `bin/editmetry.cmd` | Command name (see below). |
+| `INSTALL.md` (read by Claude to install) | the repository URL, the clone folder `~/editmetry`, the installed skill folder `~/.claude/skills/editmetry`, the plugin ids `editmetry:editmetry` / `editmetry@editmetry`, the command lines `.../bin/editmetry setup`, "update editmetry". |
+| `CLAUDE.md` (repository root) | "update editmetry". |
+| `README.md`, `README.tr.md` first lines | the install sentence `install https://github.com/<owner>/<repo>` and its Turkish twin. |
 
 ### Command name
 
 The engine command users and agents type is the file name in `bin/` (Claude Code puts `bin/` on the PATH). To rename it: `git mv bin/editmetry bin/<new>` and `git mv bin/editmetry.cmd bin/<new>.cmd`, then replace `editmetry ` at the start of every command in `skill/` and in the READMEs (`editmetry doctor`, `editmetry setup`, `editmetry where`, `editmetry prepare`, ...). The engine's own help text (`src/editmetry/cli.py`, `prog`) and the doctor's hints still say `editmetry`; that is layer 2.
 
 Users who installed under the old name: the plugin id changes, so they run `/plugin uninstall editmetry@editmetry` and install the new one. Their environment (`~/.editmetry`) and library (`~/editmetry-library`) stay where they are as long as `HOME_DIR` and `LIBRARY_DIR` in `scripts/product.py` are unchanged.
+
+### Plain install (cloned by Claude)
+
+Two names are derived, not written anywhere else: the installed skill folder is `~/.claude/skills/<name>` where `<name>` is the frontmatter `name` of `skill/SKILL.md`, and the engine command written into the installed copy is the file name in `bin/` (`scripts/bootstrap.py`, `skill_name()` and `launchers()`). The clone folder `~/editmetry` is only a suggestion in `INSTALL.md`; a clone works from any folder.
+
+Users who installed under the old name: their clone keeps working (GitHub redirects the old URL; `git remote set-url origin <new url>` makes it tidy). The next setup installs the skill under the new name; the old folder `~/.claude/skills/editmetry` (it carries `ENGINE.md`) stays and must be removed, with the user's yes, or Claude sees two skills.
 
 ## Layer 2: internal (keep, or rename with care)
 
