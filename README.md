@@ -78,7 +78,7 @@ Videos you learn from never leave your computer. A library record holds descript
    ```
    git clone <this repository> editmetry
    cd editmetry
-   python -m venv .venv
+   python -m venv .venv          (several Pythons on Windows: py -3.12 -m venv .venv)
    .venv/Scripts/activate        (Windows)   |   source .venv/bin/activate   (macOS, Linux)
    pip install -e .[dev]
    npm install

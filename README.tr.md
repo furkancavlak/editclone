@@ -72,7 +72,7 @@ Pahalı kısım öğrenmedir ve editör başına bir kez olur; öğrenilmiş edi
    ```
    git clone <bu depo> editmetry
    cd editmetry
-   python -m venv .venv
+   python -m venv .venv          (Windows'ta birden çok Python varsa: py -3.12 -m venv .venv)
    .venv/Scripts/activate        (Windows)   |   source .venv/bin/activate   (macOS, Linux)
    pip install -e .[dev]
    npm install
