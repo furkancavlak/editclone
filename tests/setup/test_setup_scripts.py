@@ -19,8 +19,31 @@ import product as P  # noqa: E402
 @pytest.fixture()
 def empty_home(tmp_path, monkeypatch):
     home = tmp_path / "home with space İ"
+    monkeypatch.delenv(P.legacy_env("HOME"), raising=False)
     monkeypatch.setenv(P.env("HOME"), str(home))
     return home
+
+
+def test_first_names_settings_and_folders_still_count(tmp_path, monkeypatch):
+    """A computer set up under the first name keeps its environment, library and settings; nothing is moved."""
+    for name in ("HOME", "LIBRARY"):
+        monkeypatch.delenv(P.env(name), raising=False)
+        monkeypatch.delenv(P.legacy_env(name), raising=False)
+    user = tmp_path / "user"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: user))
+    assert P.home() == user / P.HOME_DIR and P.library_default() == user / P.LIBRARY_DIR
+    (user / P.LEGACY_HOME_DIR).mkdir(parents=True)
+    (user / P.LEGACY_LIBRARY_DIR).mkdir()
+    assert P.home() == user / P.LEGACY_HOME_DIR and P.library_default() == user / P.LEGACY_LIBRARY_DIR
+    (user / P.HOME_DIR).mkdir()
+    assert P.home() == user / P.HOME_DIR
+    monkeypatch.setenv(P.legacy_env("HOME"), str(tmp_path / "old setting"))
+    assert P.home() == tmp_path / "old setting"
+    monkeypatch.setenv(P.env("HOME"), str(tmp_path / "new setting"))
+    assert P.home() == tmp_path / "new setting"
+    cfg_env = P.adopt_legacy_settings({P.legacy_env("NODE"): "old node", P.legacy_env("FFMPEG"): "old ff", P.env("FFMPEG"): "new ff"})
+    assert cfg_env[P.env("NODE")] == "old node" and cfg_env[P.env("FFMPEG")] == "new ff"
+    assert cfg_env[P.legacy_env("NODE")] == "old node"     # old keys stay
 
 
 def test_home_follows_the_setting(empty_home):
@@ -87,14 +110,14 @@ def claude_home(tmp_path, monkeypatch, empty_home):
 
 def test_plugin_folder_is_told_apart_from_a_clone(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
-    assert B.running_as_plugin(tmp_path / ".claude" / "plugins" / "cache" / "editmetry" / "editmetry" / "28a72a7") is True
-    assert B.running_as_plugin(tmp_path / "editmetry") is False
-    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "editmetry"))
-    assert B.running_as_plugin(tmp_path / "editmetry") is True
+    assert B.running_as_plugin(tmp_path / ".claude" / "plugins" / "cache" / "editclone" / "editclone" / "28a72a7") is True
+    assert B.running_as_plugin(tmp_path / "editclone") is False
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "editclone"))
+    assert B.running_as_plugin(tmp_path / "editclone") is True
 
 
 def test_skill_name_comes_from_the_frontmatter():
-    assert B.skill_name() == "editmetry"
+    assert B.skill_name() == "editclone"
 
 
 def test_skill_copy_carries_the_full_engine_command(claude_home):

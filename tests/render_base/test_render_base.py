@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from editmetry import proc
-from editmetry.render import base
-from editmetry.render.audio import _loudnorm_stats, render_audio
-from editmetry.render.base import mux, render_base
+from editclone import proc
+from editclone.render import base
+from editclone.render.audio import _loudnorm_stats, render_audio
+from editclone.render.base import mux, render_base
 
 from render_base_helpers import (
     all_luma,

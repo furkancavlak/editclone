@@ -10,10 +10,10 @@ import cv2
 import numpy as np
 import pytest
 
-from editmetry import schema
-from editmetry.learn import frames as frame_module
-from editmetry.learn import prepare as prepare_module
-from editmetry.learn import tiles
+from editclone import schema
+from editclone.learn import frames as frame_module
+from editclone.learn import prepare as prepare_module
+from editclone.learn import tiles
 from tests.fixtures.make_fixture import BASE_SHOT_STARTS, build
 from tests.learn_prepare.learn_prepare_helpers import (
     decode_frame,

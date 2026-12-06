@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from editmetry import cache, proc
+from editclone import cache, proc
 
 
 def load_json(path: Path) -> dict:

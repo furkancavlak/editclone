@@ -1,6 +1,6 @@
 # Third-party notices
 
-editmetry's own code is MIT licensed (see `LICENSE`). It calls or depends on the software below. Nothing in this list is copied into the repository.
+EditClone's own code is MIT licensed (see `LICENSE`). It calls or depends on the software below. Nothing in this list is copied into the repository.
 
 | Software | How it is used | License |
 |---|---|---|
@@ -12,9 +12,9 @@ editmetry's own code is MIT licensed (see `LICENSE`). It calls or depends on the
 | librosa | Python dependency; audio analysis | ISC |
 | NumPy, SoundFile, jsonschema | Python dependencies | BSD-3-Clause, BSD-3-Clause, MIT |
 | SciPy | Python dependency; resampling and the loudness filter of the voice chain | BSD-3-Clause |
-| EasyOCR (+ PyTorch) | Optional extra `ocr`; the text gate (`editmetry gates`). Not installed by default; without it the text gate reports SKIPPED. Its detector/recognizer weights are downloaded by the user, never by editmetry. | Apache-2.0 (PyTorch: BSD-3-Clause) |
+| EasyOCR (+ PyTorch) | Optional extra `ocr`; the text gate (`editclone gates`). Not installed by default; without it the text gate reports SKIPPED. Its detector/recognizer weights are downloaded by the user, never by EditClone. | Apache-2.0 (PyTorch: BSD-3-Clause) |
 | pyloudnorm | Optional extra `loudness`; when installed the voice chain measures BS.1770 loudness with it, otherwise with the same algorithm built in | MIT |
-| DeepFilterNet (`deep-filter` program) | Optional external program for denoising in `editmetry voice prepare`, found through `EDITMETRY_DEEPFILTER` or PATH. Not bundled; without it the voice is not denoised and the run says so. | MIT / Apache-2.0 |
+| DeepFilterNet (`deep-filter` program) | Optional external program for denoising in `editclone voice prepare`, found through `EDITCLONE_DEEPFILTER` or PATH. Not bundled; without it the voice is not denoised and the run says so. | MIT / Apache-2.0 |
 
 Speech models are downloaded by the user under their own licenses. Reference videos, music, fonts and sound effects of other people are never part of this repository.
 

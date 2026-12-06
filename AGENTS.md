@@ -6,7 +6,7 @@ Read `docs/contracts.md` before writing code. It is binding. If your task brief 
 
 ## Boundaries
 
-- Write only inside the folders your brief names, plus `tests/<same name>/`. Never edit `docs/contracts.md`, `schemas/`, `elements/`, `src/editmetry/cli.py`, `proc.py`, `paths.py`, `cache.py`. If you need a change there, describe it under "Contract request" in your report.
+- Write only inside the folders your brief names, plus `tests/<same name>/`. Never edit `docs/contracts.md`, `schemas/`, `elements/`, `src/editclone/cli.py`, `proc.py`, `paths.py`, `cache.py`. If you need a change there, describe it under "Contract request" in your report.
 - Never commit to `main`. Work on the branch you were started on.
 - Do not install, download or upgrade anything. If a package or model is missing, report it.
 - Do not delete files you did not create in this task.
@@ -14,7 +14,7 @@ Read `docs/contracts.md` before writing code. It is binding. If your task brief 
 ## Code
 
 - Python 3.12, standard library first. Type hints on public functions. No print for diagnostics inside library code; return data or raise.
-- Run external programs only through `editmetry.proc` (UTF-8, timeouts, clear errors). Paths may contain spaces and non-ASCII letters; never build shell strings.
+- Run external programs only through `editclone.proc` (UTF-8, timeouts, clear errors). Paths may contain spaces and non-ASCII letters; never build shell strings.
 - Time: plans anchor to words; the engine converts everything to integer output frames at 30 fps. Seconds are derived values.
 - Output video: 1080x1920, 30 fps, H.264, audio -14 LUFS (+/-1), true peak <= -1 dBTP.
 - Every measured value carries how sure we are (`conf` or `confidence`, 0..1). Do not invent precision.

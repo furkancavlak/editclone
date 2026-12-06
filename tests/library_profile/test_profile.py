@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from editmetry import cli
-from editmetry.apply.compose import choose_editor
-from editmetry.library import profile
-from editmetry.library.store import check_library
-from editmetry.paths import repo_root
+from editclone import cli
+from editclone.apply.compose import choose_editor
+from editclone.library import profile
+from editclone.library.store import check_library
+from editclone.paths import repo_root
 
 FIXTURE = repo_root() / "tests" / "fixtures" / "profiles" / "library"
 OPPOSITE = "mono-cut-editor"
@@ -99,7 +99,7 @@ def test_apply_editor_choice_must_agree_with_the_plan():
 
 
 def test_planner_inputs_match_their_schema_and_library_check_reads_the_profile(tmp_path: Path):
-    from editmetry import schema
+    from editclone import schema
 
     assert schema.errors(profile.planner_inputs(FIXTURE, OPPOSITE), "planner-inputs") == []
     library = tmp_path / "lib"

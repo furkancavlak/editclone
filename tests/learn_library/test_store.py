@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from editmetry.library.store import check_library, check_record, editors, effects, export_record, main, root
-from editmetry.learn.verify import verify
+from editclone.library.store import check_library, check_record, editors, effects, export_record, main, root
+from editclone.learn.verify import verify
 
 from learn_library_helpers import SHA, STYLE, example, make_library
 
@@ -188,12 +188,30 @@ def test_effect_defaults_validate_against_params(tmp_path: Path):
 def test_root_precedence(tmp_path: Path, monkeypatch):
     env_root = tmp_path / "env"
     explicit = tmp_path / "explicit"
-    monkeypatch.setenv("EDITMETRY_LIBRARY", str(env_root))
+    monkeypatch.delenv("EDITMETRY_LIBRARY", raising=False)
+    monkeypatch.setenv("EDITCLONE_LIBRARY", str(env_root))
     assert root(str(explicit)) == explicit
     assert root() == env_root
-    monkeypatch.delenv("EDITMETRY_LIBRARY")
+    monkeypatch.delenv("EDITCLONE_LIBRARY")
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
-    assert root() == tmp_path / "home" / "editmetry-library"
+    assert root() == tmp_path / "home" / "editclone-library"
+
+
+def test_root_reads_the_first_names_setting_and_folder(tmp_path: Path, monkeypatch):
+    """Settings and folders made under the product's first name keep working; nothing is moved."""
+    monkeypatch.delenv("EDITCLONE_LIBRARY", raising=False)
+    monkeypatch.setenv("EDITMETRY_LIBRARY", str(tmp_path / "old env"))
+    assert root() == tmp_path / "old env"
+    monkeypatch.setenv("EDITCLONE_LIBRARY", str(tmp_path / "new env"))
+    assert root() == tmp_path / "new env"
+    monkeypatch.delenv("EDITCLONE_LIBRARY")
+    monkeypatch.delenv("EDITMETRY_LIBRARY")
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    (home / "editmetry-library").mkdir(parents=True)
+    assert root() == home / "editmetry-library"
+    (home / "editclone-library").mkdir()
+    assert root() == home / "editclone-library"
 
 
 def test_library_check_cli_exit_codes(tmp_path: Path):
@@ -228,7 +246,7 @@ def test_accepted_effect_needs_preview_match_and_entry_point(tmp_path: Path, mis
 
 def test_build_py_alone_is_only_accepted_where_apply_can_run_it(tmp_path: Path):
     """library check and the composer agree: build.py without apply.py works only through an engine adapter."""
-    from editmetry.apply.recipe import ADAPTER_NAMES, entry_point
+    from editclone.apply.recipe import ADAPTER_NAMES, entry_point
 
     _library, _editor_dir, effect_dir = make_library(tmp_path)
     (effect_dir / "recipe" / "apply.py").unlink()

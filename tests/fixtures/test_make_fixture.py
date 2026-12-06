@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from editmetry import proc
+from editclone import proc
 
 from make_fixture import EXPECTED_DROPS, VARIANTS, build
 

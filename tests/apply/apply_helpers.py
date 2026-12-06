@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from editmetry import proc
-from editmetry.paths import schemas_dir
+from editclone import proc
+from editclone.paths import schemas_dir
 
 RAW_FPS = 25
 RAW_W, RAW_H = 216, 384

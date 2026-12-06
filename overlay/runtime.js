@@ -1,7 +1,7 @@
 "use strict";
 
 (function () {
-  const timeline = window.EDITMETRY_TIMELINE;
+  const timeline = window.EDITCLONE_TIMELINE;
   const canvas = document.getElementById("captions");
   const ctx = canvas.getContext("2d", { alpha: true });
   const fps = Number(timeline.output.fps || 30);
@@ -16,20 +16,20 @@
 
   function renderAt(time) {
     const frame = frameForTime(time);
-    const debug = window.EditmetryCaptions.drawAtFrame(timeline, frame, ctx, width, height);
-    window.__EDITMETRY_LAST_DEBUG__ = debug;
+    const debug = window.EditCloneCaptions.drawAtFrame(timeline, frame, ctx, width, height);
+    window.__EDITCLONE_LAST_DEBUG__ = debug;
     return debug;
   }
 
-  window.__editmetryDebugAt = function (frame) {
-    return window.EditmetryCaptions.debugAtFrame(timeline, Number(frame), ctx, width, height);
+  window.__editcloneDebugAt = function (frame) {
+    return window.EditCloneCaptions.debugAtFrame(timeline, Number(frame), ctx, width, height);
   };
 
   if (new URLSearchParams(window.location.search).has("debug")) {
     document.getElementById("debug-json").textContent = JSON.stringify({
       groups: (timeline.captions || []).map((group) => {
         const frame = group.out_start_f + Math.floor((group.out_end_f - group.out_start_f) / 2);
-        return window.__editmetryDebugAt(frame);
+        return window.__editcloneDebugAt(frame);
       }),
     });
   }

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "editmetry.planner-inputs/v1",
  "type": "object",
- "description": "one editor's taste for the apply planner, written by editmetry brief --editor",
+ "description": "one editor's taste for the apply planner, written by editclone brief --editor",
  "properties": {
   "schema": {
    "const": "editmetry.planner-inputs/v1"

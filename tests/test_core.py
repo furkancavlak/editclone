@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from editmetry import __version__, cache, cli, paths, proc
+from editclone import __version__, cache, cli, paths, proc
 
 
 def test_version_flag(capsys):
@@ -23,9 +23,20 @@ def test_every_command_has_a_parser_and_a_target():
 
 
 def test_command_not_built_yet_exits_2(monkeypatch, capsys):
-    monkeypatch.setitem(cli.COMMANDS, "doctor", ("editmetry.not_there_yet", "main"))
+    monkeypatch.setitem(cli.COMMANDS, "doctor", ("editclone.not_there_yet", "main"))
     assert cli.main(["doctor"]) == cli.EXIT_USAGE
     assert "not built yet" in capsys.readouterr().err
+
+
+def test_setting_reads_the_first_name_as_a_fallback(monkeypatch):
+    from editclone import paths
+    monkeypatch.delenv("EDITCLONE_FFMPEG", raising=False)
+    monkeypatch.delenv("EDITMETRY_FFMPEG", raising=False)
+    assert paths.setting("FFMPEG", "default") == "default"
+    monkeypatch.setenv("EDITMETRY_FFMPEG", "old")
+    assert paths.setting("FFMPEG") == "old"
+    monkeypatch.setenv("EDITCLONE_FFMPEG", "new")
+    assert paths.setting("FFMPEG") == "new"
 
 
 def test_safe_stem_turkish():

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from editmetry.library.profile import editor_dir, resolve_editor
+from editclone.library.profile import editor_dir, resolve_editor
 
 
 def _make(lib: Path, slug: str, title: str, aliases: list[str]) -> None:

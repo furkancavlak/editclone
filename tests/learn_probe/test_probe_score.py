@@ -12,7 +12,7 @@ if str(FIXTURES) not in sys.path:
 
 import make_probe  # noqa: E402
 import probe_score  # noqa: E402
-from editmetry import proc  # noqa: E402
+from editclone import proc  # noqa: E402
 
 
 def _perfect() -> tuple[dict, dict]:

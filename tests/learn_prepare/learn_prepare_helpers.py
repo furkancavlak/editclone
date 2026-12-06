@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from editmetry.learn import prepare as prepare_module
+from editclone.learn import prepare as prepare_module
 from tests.card_check.truth_measure import from_truth
 
 

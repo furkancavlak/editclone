@@ -1,14 +1,14 @@
-"""editmetry doctor: one line per check, required MISSING -> exit 1, never a traceback."""
+"""editclone doctor: one line per check, required MISSING -> exit 1, never a traceback."""
 from __future__ import annotations
 
 import json
 
-from editmetry import cli, doctor
+from editclone import cli, doctor
 
 
 def test_doctor_reports_every_check_and_exits_by_required_lines(monkeypatch, capsys, tmp_path):
-    monkeypatch.setenv("EDITMETRY_LIBRARY", str(tmp_path / "no library"))
-    monkeypatch.setenv("EDITMETRY_HYPERFRAMES", str(tmp_path / "missing hyperframes.mjs"))
+    monkeypatch.setenv("EDITCLONE_LIBRARY", str(tmp_path / "no library"))
+    monkeypatch.setenv("EDITCLONE_HYPERFRAMES", str(tmp_path / "missing hyperframes.mjs"))
     code = cli.main(["doctor", "--json"])
     report = json.loads(capsys.readouterr().out)
     names = [line["name"] for line in report["checks"]]

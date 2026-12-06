@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import median
 from typing import Callable
 
-from editmetry import schema
+from editclone import schema
 
 
 _FALLBACK_SENTENCES = (

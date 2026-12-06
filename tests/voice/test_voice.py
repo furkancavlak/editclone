@@ -9,13 +9,13 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from editmetry import cli, schema
-from editmetry.voice import cut as K
-from editmetry.voice import manual as M
-from editmetry.voice import page as H
-from editmetry.voice import repeats as R
-from editmetry.voice import steps as S
-from editmetry.voice import transcribe as D
+from editclone import cli, schema
+from editclone.voice import cut as K
+from editclone.voice import manual as M
+from editclone.voice import page as H
+from editclone.voice import repeats as R
+from editclone.voice import steps as S
+from editclone.voice import transcribe as D
 
 SR = K.SR
 

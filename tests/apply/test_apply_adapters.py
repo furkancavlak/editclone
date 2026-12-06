@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from editmetry.apply.adapters import ADAPTERS, SettleOutEntry, WarmLightLeak
-from editmetry.apply.recipe import ApplyContext, factory
+from editclone.apply.adapters import ADAPTERS, SettleOutEntry, WarmLightLeak
+from editclone.apply.recipe import ApplyContext, factory
 
 FAKE_SETTLE = '''import json
 from pathlib import Path

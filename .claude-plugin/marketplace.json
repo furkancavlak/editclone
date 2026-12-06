@@ -1,10 +1,10 @@
 {
-  "name": "editmetry",
+  "name": "editclone",
   "owner": { "name": "furkancavlak" },
-  "description": "Editmetry: learn an editor's style from finished videos and apply it to your raw recordings.",
+  "description": "EditClone: learn an editor's style from finished videos and apply it to your raw recordings.",
   "plugins": [
     {
-      "name": "editmetry",
+      "name": "editclone",
       "source": "./",
       "description": "Learn how a video editor edits from their finished videos, then edit your own raw recording the same way."
     }

@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 """One-step setup of the engine on this computer. Idempotent: a second run checks and skips (seconds).
 
-Run by the launcher (`bin/editmetry setup`) or directly with any Python 3.10+:  python scripts/bootstrap.py
+Run by the launcher (`bin/editclone setup`) or directly with any Python 3.10+:  python scripts/bootstrap.py
 
 Two ways the code reaches a computer, one setup for both:
   - as a Claude Code plugin (Claude Code copies it under ~/.claude/plugins/ and puts bin/ on the PATH);
-  - as a plain clone (INSTALL.md: Claude clones the repository to ~/editmetry). Then step 0 copies skill/ into
+  - as a plain clone (INSTALL.md: Claude clones the repository to ~/editclone). Then step 0 copies skill/ into
     Claude Code's skills folder and writes this clone's launcher path into the copy, so the skill can call the
     engine without anything on the PATH. `--install-skill` / `--no-install-skill` override the automatic choice.
 
 What it does, each step skipped when already done:
   0. plain clone only: installs the skill (~/.claude/skills/<name>/, a copy, never a link)
   1. finds Python 3.12+ (installs it user-level with uv / winget / brew when none is there)
-  2. creates a virtual environment in the per-user folder (~/.editmetry/venv; EDITMETRY_HOME moves it)
+  2. creates a virtual environment in the per-user folder (~/.editclone/venv; EDITCLONE_HOME moves it)
   3. installs the engine from this plugin folder, editable, with the ocr and loudness extras
-  4. sets the library folder (~/editmetry-library) unless EDITMETRY_LIBRARY is set
+  4. sets the library folder (~/editclone-library) unless EDITCLONE_LIBRARY is set
   5. finds FFmpeg (a full build); installs it with winget (Windows) or brew (macOS) when missing
-  6. finds Node.js 22.19+, else unpacks the official portable Node into ~/.editmetry/tools;
+  6. finds Node.js 22.19+, else unpacks the official portable Node into ~/.editclone/tools;
      installs HyperFrames (package-lock.json) into this plugin folder and its headless Chrome
   7. downloads the speech model (faster-whisper large-v3-turbo, ~1.6 GB) into the Hugging Face cache
   8. picks the speech device: GPU only when a real transcription on it works (installs the CUDA
      libraries into the venv when a GPU is there but they are missing), else CPU
   9. downloads the EasyOCR weights for the text gate
- 10. ends with `editmetry doctor`
+ 10. ends with `editclone doctor`
 
 The engine itself never downloads anything; this script is the one place that does, and only here.
-Settings it decides are written to ~/.editmetry/config.json ("env"); the launcher applies them, and a
+Settings it decides are written to ~/.editclone/config.json ("env"); the launcher applies them, and a
 variable the user set in the environment always wins.
 
 Exit codes: 0 ready · 1 not ready (see the doctor lines) · 2 a system tool needs the user (one command
@@ -101,9 +101,13 @@ def config_path() -> Path:
 def load_config() -> dict:
     try:
         cfg = json.loads(config_path().read_text(encoding="utf-8"))
-        return cfg if isinstance(cfg, dict) else {}
     except (OSError, ValueError):
         return {}
+    if not isinstance(cfg, dict):
+        return {}
+    if isinstance(cfg.get("env"), dict):
+        P.adopt_legacy_settings(cfg["env"])   # a config written under the first name
+    return cfg
 
 
 def save_config(cfg: dict) -> None:
@@ -134,7 +138,7 @@ def say(msg: str) -> None:
 
 def child_env(cfg: dict | None = None, extra: dict | None = None) -> dict:
     """Environment for programs we start: no foreign venv, UTF-8, quiet downloads, the config's settings."""
-    env = dict(os.environ)
+    env = P.adopt_legacy_settings(dict(os.environ))
     for k in ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "__PYVENV_LAUNCHER__"):
         env.pop(k, None)
     env.update({"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "PIP_DISABLE_PIP_VERSION_CHECK": "1",
@@ -357,6 +361,10 @@ def step_skill(cfg: dict, force: bool) -> None:
         shutil.rmtree(old)
     cfg["skill"] = {"dir": str(target), "fp": fp}
     say("skill: installed for Claude Code at %s (a copy; engine command: %s)" % (target, lines["bash"]))
+    legacy = target.with_name(P.LEGACY_SKILL)
+    if legacy != target and (legacy / ENGINE_NOTE).is_file():
+        say("NOTE: the copy installed under the product's first name is still at %s; Claude sees two skills until it is "
+            "removed (ask the user first)" % legacy)
 
 
 # ---------------------------------------------------------------- 1-2 Python and the venv
@@ -511,8 +519,8 @@ def step_engine(cfg: dict, extras: list[str], force: bool) -> list[str]:
 def step_library(cfg: dict) -> None:
     key = P.env("LIBRARY")
     env = cfg.setdefault("env", {})
-    if os.environ.get(key):
-        say("library: %s (from %s)" % (os.environ[key], key))
+    if P.setting("LIBRARY"):
+        say("library: %s (from %s)" % (P.setting("LIBRARY"), key if os.environ.get(key) else P.legacy_env("LIBRARY")))
         return
     lib = Path(env.get(key) or P.library_default())
     lib.mkdir(parents=True, exist_ok=True)
@@ -523,7 +531,7 @@ def step_library(cfg: dict) -> None:
 # ---------------------------------------------------------------- 5 FFmpeg
 
 def _ffmpeg_candidates(cfg: dict) -> list[str]:
-    out = [os.environ.get(P.env("FFMPEG"), ""), (cfg.get("env") or {}).get(P.env("FFMPEG"), ""), shutil.which("ffmpeg") or ""]
+    out = [P.setting("FFMPEG", ""), (cfg.get("env") or {}).get(P.env("FFMPEG"), ""), shutil.which("ffmpeg") or ""]
     if WIN:
         local = Path(os.environ.get("LOCALAPPDATA", ""))
         out.append(str(local / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe"))
@@ -604,7 +612,7 @@ def _node_exe(d: Path) -> Path:
 
 
 def _find_node(cfg: dict) -> str:
-    cands = [os.environ.get(P.env("NODE"), ""), (cfg.get("env") or {}).get(P.env("NODE"), ""), shutil.which("node") or ""]
+    cands = [P.setting("NODE", ""), (cfg.get("env") or {}).get(P.env("NODE"), ""), shutil.which("node") or ""]
     cands += [str(_node_exe(d)) for d in _portable_node_dirs()]
     for c in dict.fromkeys(cands):
         if c and os.path.isfile(c):
@@ -645,7 +653,7 @@ def _node_release() -> str:
 
 
 def install_portable_node() -> str:
-    """The official Node.js archive unpacked into ~/.editmetry/tools: no installer, no admin rights."""
+    """The official Node.js archive unpacked into ~/.editclone/tools: no installer, no admin rights."""
     machine = platform.machine().lower()
     arch = "arm64" if machine in ("arm64", "aarch64") else "x64"
     plat, ext = ("win", "zip") if WIN else ("darwin", "tar.gz") if MAC else ("linux", "tar.xz")
@@ -741,7 +749,7 @@ def step_chrome(node: str, env: dict) -> None:
                 return
     if have:
         say("chrome: the headless Chrome did not download; HyperFrames will use the installed Chrome (%s); renders work, "
-            "slower; `editmetry setup` tries the download again" % have)
+            "slower; `editclone setup` tries the download again" % have)
         return
     raise StepError("no Chrome for HyperFrames: the download failed and no installed Chrome was found (network?); run setup again")
 
@@ -755,7 +763,7 @@ def _venv_script(cfg: dict, code: str, *, extra: dict | None = None, check: bool
 
 SPEECH_CODE = r"""
 import sys
-from editmetry.voice import transcribe as t
+from editclone.voice import transcribe as t
 ok, where = t.model_ready()
 if not ok:
     from faster_whisper.utils import download_model
@@ -767,7 +775,7 @@ sys.exit(0 if ok else 1)
 
 
 def step_speech(cfg: dict) -> None:
-    r = _venv_script(cfg, "from editmetry.voice import transcribe as t; ok, w = t.model_ready(); print(int(ok), t.model_name(), w)",
+    r = _venv_script(cfg, "from editclone.voice import transcribe as t; ok, w = t.model_ready(); print(int(ok), t.model_name(), w)",
                      capture=True)
     if r.stdout.startswith("1"):
         say("speech model: present (%s)" % r.stdout.split(" ", 1)[1].strip())
@@ -785,7 +793,7 @@ import ctranslate2
 n = ctranslate2.get_cuda_device_count()
 print("DEVICES", n, ctranslate2.__version__)
 if n:
-    from editmetry.voice.transcribe import Speech
+    from editclone.voice.transcribe import Speech
     s = Speech(lang="en")
     s.model()
     print("DEVICE", s.device)
@@ -797,7 +805,7 @@ def step_gpu(cfg: dict, allow_cuda_libs: bool, force: bool) -> None:
     env = cfg.setdefault("env", {})
     r = _venv_script(cfg, "import ctranslate2; print(ctranslate2.get_cuda_device_count(), ctranslate2.__version__)", capture=True,
                      check=False)
-    sig = "%s|%s" % (r.stdout.strip(), os.environ.get(P.env("WHISPER_MODEL"), ""))
+    sig = "%s|%s" % (r.stdout.strip(), P.setting("WHISPER_MODEL", ""))
     if not force and (cfg.get("gpu") or {}).get("sig") == sig:
         say("speech device: %s" % cfg["gpu"]["device"])
         return
@@ -834,7 +842,7 @@ def step_gpu(cfg: dict, allow_cuda_libs: bool, force: bool) -> None:
 
 OCR_CODE = r"""
 import sys
-from editmetry.gates import text
+from editclone.gates import text
 d = text.model_dir()
 d.mkdir(parents=True, exist_ok=True)
 import easyocr
@@ -848,7 +856,7 @@ def step_ocr(cfg: dict, extras: list[str]) -> None:
     if "ocr" not in extras:
         say("ocr: not installed (the text gate will say SKIPPED)")
         return
-    r = _venv_script(cfg, "from editmetry.gates import text; print(text.model_dir())", capture=True)
+    r = _venv_script(cfg, "from editclone.gates import text; print(text.model_dir())", capture=True)
     d = Path(r.stdout.strip())
     if all((d / f).is_file() for f in OCR_FILES):
         say("ocr weights: %s" % d)
@@ -943,6 +951,8 @@ def main(argv: list[str] | None = None) -> int:
     humans: list[NeedsHuman] = []
     try:
         cfg = load_config()  # again: a setup we waited for may have finished meanwhile
+        if home().name == P.LEGACY_HOME_DIR:
+            say("environment: %s (made under the product's first name; kept and used as it is)" % home())
         if not args.force and is_installed(cfg) and not args.dev:
             say("already set up (%s); checking with doctor" % home())
         extras = [e for e in cfg.get("extras", list(EXTRAS_DEFAULT)) if not (args.no_ocr and e == "ocr")]

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "editmetry.voice-keep/v1",
  "type": "object",
- "description": "kept ranges of the recording(s) after the reviewed voice cut (editmetry voice apply); copied into apply-plan keep",
+ "description": "kept ranges of the recording(s) after the reviewed voice cut (editclone voice apply); copied into apply-plan keep",
  "properties": {
   "schema": {
    "const": "editmetry.voice-keep/v1"

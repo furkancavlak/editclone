@@ -11,10 +11,10 @@ import cv2
 import numpy as np
 import pytest
 
-from editmetry import proc, schema
-from editmetry.render import compose
-from editmetry.render.compose import _video_info, composite
-from editmetry.render.overlay import render_overlay
+from editclone import proc, schema
+from editclone.render import compose
+from editclone.render.compose import _video_info, composite
+from editclone.render.overlay import render_overlay
 from tests.fixtures.make_fixture import build
 from tests.render_overlay.helpers import timeline_12
 
@@ -82,7 +82,7 @@ def test_real_hyperframes_timing_active_safe_cache_and_composite(
     tmp_path: Path, monkeypatch
 ) -> None:
     timeline, words = timeline_12()
-    monkeypatch.setenv("EDITMETRY_CACHE", str(tmp_path / "ön bellek"))
+    monkeypatch.setenv("EDITCLONE_CACHE", str(tmp_path / "ön bellek"))
     output = tmp_path / "çıktı Türkçe boşluk"
 
     started = time.perf_counter()
@@ -224,15 +224,15 @@ def test_real_hyperframes_timing_active_safe_cache_and_composite(
     (tmp_path / "words.json").write_text(
         json.dumps(words_document, ensure_ascii=False), encoding="utf-8"
     )
-    compile_module = types.ModuleType("editmetry.plan.compile")
+    compile_module = types.ModuleType("editclone.plan.compile")
     compile_module.compile = lambda *_args, **_kwargs: timeline
-    base_module = types.ModuleType("editmetry.render.base")
+    base_module = types.ModuleType("editclone.render.base")
     base_module.render_base = lambda *_args, **_kwargs: base
-    audio_module = types.ModuleType("editmetry.render.audio")
+    audio_module = types.ModuleType("editclone.render.audio")
     audio_module.render_audio = lambda *_args, **_kwargs: base
-    monkeypatch.setitem(sys.modules, "editmetry.plan.compile", compile_module)
-    monkeypatch.setitem(sys.modules, "editmetry.render.base", base_module)
-    monkeypatch.setitem(sys.modules, "editmetry.render.audio", audio_module)
+    monkeypatch.setitem(sys.modules, "editclone.plan.compile", compile_module)
+    monkeypatch.setitem(sys.modules, "editclone.render.base", base_module)
+    monkeypatch.setitem(sys.modules, "editclone.render.audio", audio_module)
     end_to_end = output / "end to end"
     rendered = compose.render(plan_path, end_to_end)
     assert rendered.is_file()

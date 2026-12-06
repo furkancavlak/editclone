@@ -1,16 +1,16 @@
-"""The launcher behind bin/editmetry and bin/editmetry.cmd: every engine command goes through here, on every OS.
+"""The launcher behind bin/editclone and bin/editclone.cmd: every engine command goes through here, on every OS.
 
-    editmetry setup [...]     set up this computer (scripts/bootstrap.py); safe to run again
-    editmetry where           where the environment, config, library and log are; is the setup current?
-    editmetry python FILE ... the engine's Python with the engine's settings (for agents' scripts)
-    editmetry hyperframes ... the plugin's pinned HyperFrames CLI (render, lint, ...)
-    editmetry <command> ...   the engine (`editmetry doctor`, `editmetry prepare ...`, ...)
+    editclone setup [...]     set up this computer (scripts/bootstrap.py); safe to run again
+    editclone where           where the environment, config, library and log are; is the setup current?
+    editclone python FILE ... the engine's Python with the engine's settings (for agents' scripts)
+    editclone hyperframes ... the plugin's pinned HyperFrames CLI (render, lint, ...)
+    editclone <command> ...   the engine (`editclone doctor`, `editclone prepare ...`, ...)
 
 Before an engine command it checks, cheaply, that the setup matches this folder (plugin or plain clone). After a
 plugin update (new folder) or a `git pull` that changed the skill or the packages it re-runs the setup, which then
 only re-links the engine and HyperFrames and copies the skill again (seconds to a minute).
 On a computer that was never set up it does not start a long install inside a command: it exits 3 and says
-to run `editmetry setup` first.
+to run `editclone setup` first.
 
 Runs under any Python 3.10+; when that is not the environment's Python it hands over to it.
 """
@@ -38,6 +38,7 @@ def _in_venv() -> bool:
 
 def _engine(argv: list[str]) -> int:
     cfg = B.load_config()
+    P.adopt_legacy_settings(os.environ)   # settings under the first name (EDITMETRY_*) still count
     for k, v in (cfg.get("env") or {}).items():
         os.environ.setdefault(k, v)      # what the user set themselves always wins
     for k in ("PYTHONUTF8", "PYTHONIOENCODING"):
@@ -51,6 +52,7 @@ def _engine(argv: list[str]) -> int:
     except (AttributeError, ValueError):
         pass
     os.environ.setdefault(P.env("REPO"), str(B.ROOT))   # recipes find elements/, overlay/ and node_modules here
+    os.environ.setdefault(P.legacy_env("REPO"), os.environ[P.env("REPO")])   # recipes written under the first name
     if argv[:1] == ["python"]:          # the engine's own Python, for agents' scripts (recipes, sheets)
         return subprocess.call([sys.executable] + argv[1:])
     if argv[:1] == ["hyperframes"]:     # the pinned HyperFrames CLI of this plugin

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "editmetry.gates-report/v1",
  "type": "object",
- "description": "editmetry gates on a finished video; a skipped gate is never a pass",
+ "description": "editclone gates on a finished video; a skipped gate is never a pass",
  "properties": {
   "schema": {
    "const": "editmetry.gates-report/v1"

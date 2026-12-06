@@ -1,7 +1,7 @@
 {
-  "name": "editmetry-overlay",
+  "name": "editclone-overlay",
   "private": true,
-  "description": "Graphics layer of editmetry. HyperFrames renders only the frames that carry graphics.",
+  "description": "Graphics layer of EditClone. HyperFrames renders only the frames that carry graphics.",
   "license": "MIT",
   "engines": { "node": ">=22.19" },
   "dependencies": {

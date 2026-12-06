@@ -9,11 +9,11 @@ from statistics import median
 
 import pytest
 
-from editmetry import cli, schema
-from editmetry.card.build import build_card
-from editmetry.check import report
-from editmetry.check.compare import FLOORS, compare, metrics
-from editmetry.check.controls import run_controls, tolerances_from
+from editclone import cli, schema
+from editclone.card.build import build_card
+from editclone.check import report
+from editclone.check.compare import FLOORS, compare, metrics
+from editclone.check.controls import run_controls, tolerances_from
 from tests.card_check.truth_measure import from_truth, measure_fn_for
 from tests.fixtures.make_fixture import build
 

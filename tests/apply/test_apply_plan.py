@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from editmetry import schema
-from editmetry.apply import plan as P
-from editmetry.apply.compose import build
-from editmetry.paths import schemas_dir
+from editclone import schema
+from editclone.apply import plan as P
+from editclone.apply.compose import build
+from editclone.paths import schemas_dir
 
 from apply_helpers import make_library, make_words, plan_doc, write_plan
 

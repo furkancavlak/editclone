@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from editmetry.learn.collate import collate, main
-from editmetry.measure.bundle import measure
-from editmetry.paths import repo_root
-from editmetry import proc
+from editclone.learn.collate import collate, main
+from editclone.measure.bundle import measure
+from editclone.paths import repo_root
+from editclone import proc
 from tests.fixtures.make_fixture import build
 
 from learn_library_helpers import event, make_library, make_work, write_json
@@ -175,7 +175,7 @@ def test_python_module_cli_exit_codes(tmp_path: Path, arguments: list[str], expe
     environment = os.environ.copy()
     environment["PYTHONPATH"] = str(repo_root() / "src")
     result = proc.run(
-        [sys.executable, "-m", "editmetry", *expanded],
+        [sys.executable, "-m", "editclone", *expanded],
         cwd=repo_root(),
         env=environment,
         check=False,

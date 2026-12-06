@@ -8,7 +8,7 @@ This brief holds only questions and the order of work. **Every taste choice come
 
 - The recording (video, and a separate WAV if there is one: check both are the same take, use the cleaner sound).
 - The editor id, chosen in step 0.
-- `REC/planner-inputs.json` (`editmetry.planner-inputs/v1`), written by `editmetry brief --editor <id> --out REC/planner-inputs.json`. It is the editor's taste in one file:
+- `REC/planner-inputs.json` (`editmetry.planner-inputs/v1`), written by `editclone brief --editor <id> --out REC/planner-inputs.json`. It is the editor's taste in one file:
   - `profile.read_first`: the editor record's prose files, in reading order. Read them all before step 3.
   - `profile.thinking_order`: the editor's own order of decisions for a new script. Step 3 follows it.
   - `profile.sentence_jobs`, `profile.surfaces`: which jobs a sentence can have and which surface each job lands on.
@@ -25,19 +25,19 @@ This brief holds only questions and the order of work. **Every taste choice come
 
 ## Step 0 · Pick the editor
 
-`editmetry library list` lists the editors (videos learned, rules, candidates). Ask the owner: **which editor for this video?** Never pick one yourself when there is more than one. Then `editmetry brief --editor <id> --out REC/planner-inputs.json` and read what it prints (missing and legacy fields).
+`editclone library list` lists the editors (videos learned, rules, candidates). Ask the owner: **which editor for this video?** Never pick one yourself when there is more than one. Then `editclone brief --editor <id> --out REC/planner-inputs.json` and read what it prints (missing and legacy fields).
 
 ## Step 1 · Transcript (voice chain)
 
-1. `editmetry voice prepare <recording> --out REC/voice [--lang <code>] [--script FILE]` -> `REC/voice/words.json` (every take, chunk by chunk), `map.md`, `manual-draft.json`. Do not use `measure` for the transcript: one Whisper pass over a whole recording merges retakes into one long word.
+1. `editclone voice prepare <recording> --out REC/voice [--lang <code>] [--script FILE]` -> `REC/voice/words.json` (every take, chunk by chunk), `map.md`, `manual-draft.json`. Do not use `measure` for the transcript: one Whisper pass over a whole recording merges retakes into one long word.
 2. Read every word. Fix ASR errors against what is heard and shown: spelling, names, numbers, merged or missing words. Keep `start_s` / `end_s`; move a time only when the sound proves it. Keep every take, the failed ones too.
 3. Write `REC/words.json` (`editmetry.words/v1`, same `i` order). List your fixes in `REC/cut.md`.
 
 ## Step 2 · Cut
 
 1. Read `REC/voice/map.md` from start to end: islands (the same sentence twice in a row is a retake), every SUSPICIOUS spot (scans A, B, C), the automatic proposals. Copy `manual-draft.json` to `manual.json`; cut every earlier take (the last full, fluent take stays); repeats that stay on purpose go into `"deliberate"`. Unsure = not cut, listed.
-2. `editmetry voice manual REC/voice` (preview + repeat gate). Fix `manual.json` until the last line is `RESULT: PASSED`. Pauses are tightened by the chain to measured targets; every join sits in silence; never cut inside a word.
-3. The owner listens to `REC/voice/check.html`; their sentence goes to `editmetry voice apply REC/voice --sentence "Voice check: ..."` -> `REC/voice/keep.json` (`editmetry.voice-keep/v1`) and `final-words.json`.
+2. `editclone voice manual REC/voice` (preview + repeat gate). Fix `manual.json` until the last line is `RESULT: PASSED`. Pauses are tightened by the chain to measured targets; every join sits in silence; never cut inside a word.
+3. The owner listens to `REC/voice/check.html`; their sentence goes to `editclone voice apply REC/voice --sentence "Voice check: ..."` -> `REC/voice/keep.json` (`editmetry.voice-keep/v1`) and `final-words.json`.
 4. Write `REC/cut.md`: kept raw ranges (raw start-end s, output frames at 30 fps, the words), the output timeline per sentence, what was dropped and why, total output duration, the transcript fixes. `RESULT: PARTIAL` or any `SKIPPED:` line goes into `cut.md` and to the owner.
 5. **Cut <-> plan loop.** While writing step 3 you may fine-tune the cut where the profile asks for it (for example room for a block to land, or a jump cut hidden under one of the editor's transitions). Write each tweak under `## after-plan tweaks` in `cut.md` with the reason and the new total. You may only drop more than `keep.json` keeps, never re-add a cut take. Never redo the cut from scratch.
 
@@ -70,15 +70,15 @@ Layout of `scene-plan.md`:
 
 1. Generate the `generated` assets with the prompts in the approved plan (or take them from the shelf), cut them out, look at each one; ask the owner for the `owner-data` items.
 2. Turn the approved plan into `apply-plan.json` (`editmetry.apply-plan/v1`, `"editor": "<id>"`): `keep` = the ranges of `REC/voice/keep.json` plus the tweaks in `cut.md`, `recording.words` = `REC/words.json`, placements for the alphabet effects and for this video's new scenes (a new effect record built with `references/effect-builder.md` in the editor's look; `draft` / `this_clip_only`, set `allow` to match). Only effects with `usable: true`, or allowed through `allow`. Every placement names its rule (`rule`) and its words (`at_word`). Text that is meant to stay small (decoration, not for reading) gets `"decorative": true`.
-3. `editmetry apply apply-plan.json --editor <id> --out OUT --draft`; fix every error it names; then render without `--draft`.
+3. `editclone apply apply-plan.json --editor <id> --out OUT --draft`; fix every error it names; then render without `--draft`.
 4. Look at the frames: every block change, every change of state, every cut, and every check in `profile.checks`. Compare with the approved plan; fix and render again.
-5. `editmetry sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4`.
+5. `editclone sbs <previous version> OUT/final.mp4 --out OUT/side-by-side.mp4`.
 
 ## Step 5 · Check (before the owner sees it)
 
-First the machine gates: `editmetry gates OUT/final.mp4 [--lang <code>]` (with `OUT/apply-log.json` next to it, text placed with `"decorative": true` is exempt from the text-size rule). A failing gate (exit 1) is fixed and the edit rendered again; a `SKIPPED` gate is not a pass, name it to the owner.
+First the machine gates: `editclone gates OUT/final.mp4 [--lang <code>]` (with `OUT/apply-log.json` next to it, text placed with `"decorative": true` is exempt from the text-size rule). A failing gate (exit 1) is fixed and the edit rendered again; a `SKIPPED` gate is not a pass, name it to the owner.
 
-Then watch `OUT/final.mp4` frame by frame (`editmetry prepare` strips or extracted frames; look at every scene). For every scene object answer:
+Then watch `OUT/final.mp4` frame by frame (`editclone prepare` strips or extracted frames; look at every scene). For every scene object answer:
 
 - (a) Is it copied from the editor's reference videos?
 - (b) Is it a repeat of one of our earlier edits (`used_objects`)?

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from editmetry import proc, schema
-from editmetry.measure import audio, bundle, speech
+from editclone import proc, schema
+from editclone.measure import audio, bundle, speech
 from tests.fixtures.make_fixture import build
 
 

@@ -23,7 +23,7 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from editmetry import cache, proc  # noqa: E402
+from editclone import cache, proc  # noqa: E402
 
 
 FPS = 30
@@ -132,7 +132,7 @@ def _synthesize_speech(temp_dir: Path) -> tuple[str | None, list[SpeechSegment]]
         "$s.Rate = 2; "
         "$voice = $s.Voice.Name; "
         "$waves = @(); "
-        "$texts = ConvertFrom-Json $env:EDITMETRY_FIXTURE_TEXTS; "
+        "$texts = ConvertFrom-Json $env:EDITCLONE_FIXTURE_TEXTS; "
         "foreach ($text in $texts) { "
         "$stream = New-Object System.IO.MemoryStream; "
         "$s.SetOutputToWaveStream($stream); $s.Speak($text); $s.SetOutputToNull(); "
@@ -144,7 +144,7 @@ def _synthesize_speech(temp_dir: Path) -> tuple[str | None, list[SpeechSegment]]
     segments: list[SpeechSegment] = []
     try:
         env = os.environ.copy()
-        env["EDITMETRY_FIXTURE_TEXTS"] = json.dumps(SENTENCES, ensure_ascii=False)
+        env["EDITCLONE_FIXTURE_TEXTS"] = json.dumps(SENTENCES, ensure_ascii=False)
         result = proc.run(
             [powershell, "-NoProfile", "-NonInteractive", "-Command", script],
             timeout=90,
@@ -584,7 +584,7 @@ def build(
         except (OSError, json.JSONDecodeError):
             pass
 
-    temp_dir = Path(tempfile.mkdtemp(prefix=f".editmetry-{variant}-", dir=out))
+    temp_dir = Path(tempfile.mkdtemp(prefix=f".editclone-{variant}-", dir=out))
     video_only = temp_dir / "video.mp4"
     mix_path = temp_dir / "mix.wav"
     final_temp = temp_dir / "final.mp4"

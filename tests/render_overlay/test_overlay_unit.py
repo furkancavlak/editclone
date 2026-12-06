@@ -6,7 +6,7 @@ from argparse import Namespace
 from pathlib import Path
 from types import SimpleNamespace
 
-from editmetry.render import overlay
+from editclone.render import overlay
 from tests.render_overlay.helpers import timeline_12
 
 
@@ -17,7 +17,7 @@ _PNG = bytes.fromhex(
 
 
 def test_build_project_and_srt_turkish(tmp_path: Path) -> None:
-    from editmetry.render.compose import write_srt
+    from editclone.render.compose import write_srt
 
     timeline, _ = timeline_12()
     project = overlay.build_project(timeline, tmp_path / "proje Türkçe")
@@ -39,7 +39,7 @@ def test_build_project_and_srt_turkish(tmp_path: Path) -> None:
 def test_ranges_cache_and_selective_invalidation(tmp_path: Path, monkeypatch) -> None:
     timeline, words = timeline_12()
     cache_dir = tmp_path / "ön bellek"
-    monkeypatch.setenv("EDITMETRY_CACHE", str(cache_dir))
+    monkeypatch.setenv("EDITCLONE_CACHE", str(cache_dir))
     monkeypatch.setattr(overlay, "_hyperframes_cli", lambda: Path(__file__))
     monkeypatch.setattr(overlay, "_hyperframes_version", lambda _path: "0.10.10")
     calls: list[list[str]] = []
@@ -85,12 +85,12 @@ def test_project_data_is_deterministic(tmp_path: Path) -> None:
     second = overlay.build_project(timeline, tmp_path / "two")
     assert (first / "timeline-data.js").read_bytes() == (second / "timeline-data.js").read_bytes()
     embedded = (first / "timeline-data.js").read_text(encoding="utf-8")
-    payload = embedded.removeprefix("window.EDITMETRY_TIMELINE=").removesuffix(";\n")
+    payload = embedded.removeprefix("window.EDITCLONE_TIMELINE=").removesuffix(";\n")
     assert json.loads(payload)["captions"][3]["words"][0]["text"] == "ışığı"
 
 
 def test_main_missing_plan_is_bilingual(tmp_path: Path, capsys) -> None:
-    from editmetry.render.compose import main
+    from editclone.render.compose import main
 
     code = main(
         Namespace(

@@ -4,7 +4,7 @@ Binding for every module. The JSON Schemas in `schemas/` are the machine-checked
 
 ## 0. Product (direction since 2026-12-03)
 
-Editmetry is a **learning library**. It learns two kinds of things from finished videos and keeps each in its own shelf:
+EditClone is a **learning library**. It learns two kinds of things from finished videos and keeps each in its own shelf:
 
 1. **An editor's style**, from one or more finished videos of that editor. More footage, better style.
 2. **A single effect**, from a 10 to 15 second clip.
@@ -43,32 +43,33 @@ The model (or the rule-based planner) chooses words and meanings. The engine com
 - **Paths inside files**: `source.path` is absolute as given by the user. Files that are meant to be shared (`style-card.json`) never contain a path.
 - **Determinism**: same inputs and tool versions give byte-identical JSON, except fields named `created` or `wall_s`.
 - Every file carries `"schema": "<name>/v1"` as its first key.
+- Schema ids start with `editmetry.` (`editmetry.timeline/v1`, ...): they keep the project's first name on purpose, because every record already written (libraries, plans, voice folders) carries them. Settings under the first name (`EDITMETRY_*`) are still read when the `EDITCLONE_*` one is not set, and the engine also sets `EDITMETRY_REPO` for recipes written before the rename.
 
 ## 3. Commands
 
-`python -m editmetry <command>`; the argument surface is fixed in `src/editmetry/cli.py`. Each command is `main(args: argparse.Namespace) -> int` in the module listed there.
+`python -m editclone <command>`; the argument surface is fixed in `src/editclone/cli.py`. Each command is `main(args: argparse.Namespace) -> int` in the module listed there.
 
 | Command | Module | Reads | Writes |
 |---|---|---|---|
-| `doctor [--json] [--library PATH]` | `editmetry.doctor` | system | one line per check (Python packages incl. Pillow, FFmpeg filters and libx264, Node and HyperFrames, speech and OCR models, GPU, label font, library and recipe default paths, free disk): `OK`, `WARN` or `MISSING` with the command that fixes it; exit 0 when nothing required is missing, else 1. Never installs or downloads |
-| `measure <video> --out DIR [--lang] [--no-speech]` | `editmetry.measure.bundle` | video | `DIR/measure.json`, `DIR/words.json` |
-| `card <measure.json> --out FILE [--name]` | `editmetry.card.build` | measure | style card |
-| `plan <raw measure.json> <style-card.json> --out FILE --auto [--target-seconds]` | `editmetry.plan.auto` | measure, words, card | edit plan |
-| `validate <edit-plan.json>` | `editmetry.plan.validate` | plan (+ the words file it names) | error list on stdout; exit 0 valid, 1 invalid |
-| `render <edit-plan.json> --out DIR [--no-overlay] [--draft]` | `editmetry.render.compose` | plan, raw video | `DIR/final.mp4`, `DIR/captions.srt`, `DIR/render-log.json` |
-| `check <DIR> --ref <measure.json>` | `editmetry.check.report` | `DIR/final.mp4`, reference measure | `DIR/out-measure/measure.json`, `DIR/quality-report.json` |
-| `view <DIR> [--open]` | `editmetry.view.build` (not built yet: exit 2) | everything in DIR | `DIR/report.html` |
-| `run <reference> <raw> --out DIR` | `editmetry.pipeline` (not built yet: exit 2) | two videos | all of the above under DIR |
-| `prepare <video> --out DIR [--lang] [--chunk-seconds] [--frame-width] [--no-speech]` | `editmetry.learn.prepare` | reference video or clip | work folder (section 17) |
-| `frames <DIR> --range A-B [--roi x,y,w,h] [--width N]` | `editmetry.learn.frames` | work folder | full-size frames under `DIR/zoom/`, paths on stdout |
-| `collate <DIR> [--out FILE]` | `editmetry.learn.collate` | `DIR/observations/c*.json`, measure | `DIR/learned-timeline.json` (section 19) |
-| `verify <file or record dir> [--prepare DIR]` | `editmetry.learn.verify` | any learning file or library record | error list on stdout; exit 0 valid, 1 invalid |
-| `library list [--json]` · `library check [<record dir or library>]` · `library export <record dir> --out DIR` | `editmetry.library.store` | library (section 20) | listing; error list (no folder = the whole library); a shareable copy without `evidence/` and `compare/` |
-| `apply <apply-plan.json> --out DIR [--library PATH] [--editor ID] [--draft]` | `editmetry.apply.compose` | apply plan, recording, library | `DIR/final.mp4`, `DIR/apply-log.json`, `DIR/work/` (section 23); `--editor` must equal the plan's `editor` and must exist in the library |
-| `sbs <A> <B> --out FILE [--labels A,B] [--diff] [--range A-B] [--font FILE]` | `editmetry.apply.sbs` | two videos | side-by-side video with labels and frame numbers (section 23) |
-| `brief --editor ID [--library PATH] [--out FILE] [--json]` | `editmetry.library.profile` | one editor record | `editmetry.planner-inputs/v1` (section 24); exit 2 when the editor does not exist (the message lists the ones that do) |
-| `voice prepare <recording>... --out DIR [--lang] [--script FILE] [--denoise] [--fast] [--fresh]` · `voice manual DIR [--list FILE \| --draft] [--fast]` · `voice apply DIR [--choices FILE \| --sentence S] [--fast]` | `editmetry.voice.steps` | recording(s) | section 25; last line `RESULT: READY \| PASSED \| FAILED \| PARTIAL \| ERROR`, exit 0 / 1 / 2 |
-| `gates <video> [--lufs -14] [--tolerance 1] [--expected-seconds S] [--ocr-frames 8] [--min-height 48] [--min-text-px 30] [--apply-log FILE] [--lang] [--report FILE] [--skip A,B] [--allow-skipped]` | `editmetry.gates.run` | a finished video | `editmetry.gates-report/v1` (section 26); last line `RESULT: PASSED \| FAILED \| INCOMPLETE` |
+| `doctor [--json] [--library PATH]` | `editclone.doctor` | system | one line per check (Python packages incl. Pillow, FFmpeg filters and libx264, Node and HyperFrames, speech and OCR models, GPU, label font, library and recipe default paths, free disk): `OK`, `WARN` or `MISSING` with the command that fixes it; exit 0 when nothing required is missing, else 1. Never installs or downloads |
+| `measure <video> --out DIR [--lang] [--no-speech]` | `editclone.measure.bundle` | video | `DIR/measure.json`, `DIR/words.json` |
+| `card <measure.json> --out FILE [--name]` | `editclone.card.build` | measure | style card |
+| `plan <raw measure.json> <style-card.json> --out FILE --auto [--target-seconds]` | `editclone.plan.auto` | measure, words, card | edit plan |
+| `validate <edit-plan.json>` | `editclone.plan.validate` | plan (+ the words file it names) | error list on stdout; exit 0 valid, 1 invalid |
+| `render <edit-plan.json> --out DIR [--no-overlay] [--draft]` | `editclone.render.compose` | plan, raw video | `DIR/final.mp4`, `DIR/captions.srt`, `DIR/render-log.json` |
+| `check <DIR> --ref <measure.json>` | `editclone.check.report` | `DIR/final.mp4`, reference measure | `DIR/out-measure/measure.json`, `DIR/quality-report.json` |
+| `view <DIR> [--open]` | `editclone.view.build` (not built yet: exit 2) | everything in DIR | `DIR/report.html` |
+| `run <reference> <raw> --out DIR` | `editclone.pipeline` (not built yet: exit 2) | two videos | all of the above under DIR |
+| `prepare <video> --out DIR [--lang] [--chunk-seconds] [--frame-width] [--no-speech]` | `editclone.learn.prepare` | reference video or clip | work folder (section 17) |
+| `frames <DIR> --range A-B [--roi x,y,w,h] [--width N]` | `editclone.learn.frames` | work folder | full-size frames under `DIR/zoom/`, paths on stdout |
+| `collate <DIR> [--out FILE]` | `editclone.learn.collate` | `DIR/observations/c*.json`, measure | `DIR/learned-timeline.json` (section 19) |
+| `verify <file or record dir> [--prepare DIR]` | `editclone.learn.verify` | any learning file or library record | error list on stdout; exit 0 valid, 1 invalid |
+| `library list [--json]` · `library check [<record dir or library>]` · `library export <record dir> --out DIR` | `editclone.library.store` | library (section 20) | listing; error list (no folder = the whole library); a shareable copy without `evidence/` and `compare/` |
+| `apply <apply-plan.json> --out DIR [--library PATH] [--editor ID] [--draft]` | `editclone.apply.compose` | apply plan, recording, library | `DIR/final.mp4`, `DIR/apply-log.json`, `DIR/work/` (section 23); `--editor` must equal the plan's `editor` and must exist in the library |
+| `sbs <A> <B> --out FILE [--labels A,B] [--diff] [--range A-B] [--font FILE]` | `editclone.apply.sbs` | two videos | side-by-side video with labels and frame numbers (section 23) |
+| `brief --editor ID [--library PATH] [--out FILE] [--json]` | `editclone.library.profile` | one editor record | `editmetry.planner-inputs/v1` (section 24); exit 2 when the editor does not exist (the message lists the ones that do) |
+| `voice prepare <recording>... --out DIR [--lang] [--script FILE] [--denoise] [--fast] [--fresh]` · `voice manual DIR [--list FILE \| --draft] [--fast]` · `voice apply DIR [--choices FILE \| --sentence S] [--fast]` | `editclone.voice.steps` | recording(s) | section 25; last line `RESULT: READY \| PASSED \| FAILED \| PARTIAL \| ERROR`, exit 0 / 1 / 2 |
+| `gates <video> [--lufs -14] [--tolerance 1] [--expected-seconds S] [--ocr-frames 8] [--min-height 48] [--min-text-px 30] [--apply-log FILE] [--lang] [--report FILE] [--skip A,B] [--allow-skipped]` | `editclone.gates.run` | a finished video | `editmetry.gates-report/v1` (section 26); last line `RESULT: PASSED \| FAILED \| INCOMPLETE` |
 
 Every learning command accepts `--library PATH` where it touches the library.
 
@@ -180,7 +181,7 @@ All computed by `check.compare.metrics(measure) -> dict[id, value]` from a `meas
 
 Tolerance for each measure is three times the absolute deviation seen in the `reencode` control, with these floors: 0.3, 0.2 s, 0.3, 0.02, 0.4, 0.05, 0.3, 0.05 s. A `null` on one side and a value on the other is out of range.
 
-**Not measured is not in range.** A measure that is `null` on both sides (nothing to measure: no speech, no captions) is also out of range: two missing values are not evidence that the edit matches. `check` prints how many measures were not measured, and a hard gate that nothing measures yet stays `skip` and is printed as not checked; `check` fills `file_integrity`, `black_or_frozen`, `audio_levels` and `av_sync` from `editmetry gates` (section 26).
+**Not measured is not in range.** A measure that is `null` on both sides (nothing to measure: no speech, no captions) is also out of range: two missing values are not evidence that the edit matches. `check` prints how many measures were not measured, and a hard gate that nothing measures yet stays `skip` and is printed as not checked; `check` fills `file_integrity`, `black_or_frozen`, `audio_levels` and `av_sync` from `editclone gates` (section 26).
 
 ## 9. Elements
 
@@ -229,7 +230,7 @@ render.compose.render(plan_path: Path, out_dir: Path, overlay: bool = True, draf
 view.build.build_report(out_dir: Path) -> Path                                 # report.html
 ```
 
-`info` is `source{}` from section 4. All functions raise `editmetry.proc.ProcError` or `editmetry.proc.ToolMissing` for external failures and `ValueError` with a clear message for bad input; they do not print.
+`info` is `source{}` from section 4. All functions raise `editclone.proc.ProcError` or `editclone.proc.ToolMissing` for external failures and `ValueError` with a clear message for bad input; they do not print.
 
 ## 11. Local servers
 
@@ -241,7 +242,7 @@ Any local HTTP server that feeds frames or assets to a renderer page listens wit
 - Element `track` is one of the six event tracks or `spine` (for `hard_cut` and `jump_cut`).
 - `style-card.structure.sections[]` items are free-form objects in v1 (`{label, start_s, end_s, note}` recommended). `hook_window_s` uses the measured-value form.
 - `audio.lufs_i`, `true_peak_db` and `music_ratio` are plain numbers.
-- Schemas are checked through `editmetry.schema.errors(obj, name)`; every writer validates its own output before saving and every reader validates what it loads.
+- Schemas are checked through `editclone.schema.errors(obj, name)`; every writer validates its own output before saving and every reader validates what it loads.
 
 ## 13. Decisions from experiments
 
@@ -418,7 +419,7 @@ What one watcher writes for one chunk: `DIR/observations/c03.json`.
 
 ## 20. Library
 
-Location: `--library PATH`, else the environment variable `EDITMETRY_LIBRARY`, else `~/editmetry-library`. Record names are ids (section 2) with `-` allowed.
+Location: `--library PATH`, else the environment variable `EDITCLONE_LIBRARY`, else `~/editclone-library`. Record names are ids (section 2) with `-` allowed.
 
 ```
 library/
@@ -495,7 +496,7 @@ library/
 
 - Editor: `editor.json`, `rules.json`, `style.md` and `timeline/<sha12>.json` for every source; names agree; `counts` equal the statuses in `rules.json`; evidence ranges fit the source; optional `effects.json` and `overrides.json` match their schemas, name only known sources and effects that exist on the Effects shelf; a rule `effect:<name>` must exist on the Effects shelf.
 - Editor, optional files: `design.json` and `used-objects.json` (or `kullanilan-nesneler.json`) match their schemas and name this editor.
-- Effect: `effect.json` schema and cross-field rules; `notes.md` with a non-empty `## Where the editor uses it` section; `described` only for `not_reproducible` and the other way round; `general` only with all six tests passed; `accepted` needs `recipe/` with an entry point the composer can run, a non-empty `preview.mp4` and `match.json`; a `not_reproducible` record has no `recipe/`. **Entry point** (one rule, `editmetry.apply.recipe.entry_point`, used by both the check and the composer): `recipe/apply.py` defining `make(ctx, placement)`; or `recipe/build.py` only for the effects an engine adapter drives (`card-list-page`, `path-metaphor-page`, `settle-out-entry`, `two-size-captions`, `warm-light-leak`). Any other effect with only `build.py` is refused by both.
+- Effect: `effect.json` schema and cross-field rules; `notes.md` with a non-empty `## Where the editor uses it` section; `described` only for `not_reproducible` and the other way round; `general` only with all six tests passed; `accepted` needs `recipe/` with an entry point the composer can run, a non-empty `preview.mp4` and `match.json`; a `not_reproducible` record has no `recipe/`. **Entry point** (one rule, `editclone.apply.recipe.entry_point`, used by both the check and the composer): `recipe/apply.py` defining `make(ctx, placement)`; or `recipe/build.py` only for the effects an engine adapter drives (`card-list-page`, `path-metaphor-page`, `settle-out-entry`, `two-size-captions`, `warm-light-leak`). Any other effect with only `build.py` is refused by both.
 - Both: no JSON key `path` whose value names a file, no absolute local path in any JSON string, no picture or sound file in the record's top folder (they belong in `evidence/` or `compare/`; `preview.mp4` of an effect is our own drawing). `evidence/` and `compare/` are not read.
 - `library export` copies a valid record without `evidence/`, `compare/` and caches, and warns about every copied text file that still mentions an absolute local path (a recipe's default tool path, for example).
 
@@ -527,7 +528,7 @@ library/
 - `class`: `redrawable` (text and caption motion, shapes, shadow, blur, wipes and slides, zoom, shake, speed and color changes, picture in picture, layered 2.5D depth), `partial` (simple 3D with ready-made models, text loosely following an object), `not_reproducible` (cutting a person out of the background, face or body tracking, custom 3D models, smoke and fluids, relighting, generative additions). A `not_reproducible` record has a description and notes, no recipe, and `status` `described`.
 - `kind`: `overlay` (a transparent layer drawn above the picture), `transform` (keyframed change of the picture itself: scale, position, rotation, blur, brightness, saturation, speed), `composite` (both).
 - `status`: `draft`, `accepted` (a person looked at reference and re-drawing side by side and accepted), `described`. `verdict`: `general` only when all six generalization tests passed; otherwise `this_clip_only`, and such an effect is not offered for other recordings.
-- **Recipe, overlay part**: a HyperFrames project in `recipe/` following section 13 (no animation library, pure function of time, `hf-seek`, `data-duration`, `data-no-timeline`); parameters arrive as `window.EDITMETRY_PARAMS`, written by the runner into `recipe/params.js` before rendering; the page must render at any output size given in `params.size`. **Transform part**: `recipe/transform.json`, keyframes over the effect's own duration (0..1) for the properties named above, each with an easing name from section 18's `motion` list. The runner, the comparison images (reference, re-drawing and difference side by side, aligned in time) and the numeric match are specified in a later revision of this section, before the effect lane starts.
+- **Recipe, overlay part**: a HyperFrames project in `recipe/` following section 13 (no animation library, pure function of time, `hf-seek`, `data-duration`, `data-no-timeline`); parameters arrive as `window.EDITCLONE_PARAMS`, written by the runner into `recipe/params.js` before rendering; the page must render at any output size given in `params.size`. **Transform part**: `recipe/transform.json`, keyframes over the effect's own duration (0..1) for the properties named above, each with an easing name from section 18's `motion` list. The runner, the comparison images (reference, re-drawing and difference side by side, aligned in time) and the numeric match are specified in a later revision of this section, before the effect lane starts.
 
 ## 22. Models (for the skill; the engine does not care)
 
@@ -569,7 +570,7 @@ The skill reads the model of each role from `skill/models.json` (`{"watch", "int
 - **Owner overrides** (`editmetry.overrides/v1`): the plan's `overrides` file, else `library/editors/<editor>/overrides.json` when it exists. Each entry `{effect, params, set?, applies_to?, reason?, ...}` applies to placements of that effect (`applies_to`, when given, lists placement ids or `params.direction` values) and is deep-merged **on top of** the placement's `params` (`set` entries too). The learned effect record is never edited for taste.
 - **Layer order.** Each output frame starts as the recording frame and passes the active renderers stage by stage: `source` (replaces the picture; may use it, e.g. inside a card), `overlay` (captions, graphics), `transform` (scale, move, blur of the whole picture), `transition` (sees the finished picture). Plan order decides inside a stage. Hence **captions are burnt in before transforms** and move with the picture. Two `source` or two `transform` placements may not overlap.
 
-**Recipe interface.** One factory per effect: `make(ctx, placement) -> renderer`, from `recipe/apply.py` in the record when present, else from an engine adapter (`editmetry.apply.adapters`, for records written before this interface: they call the record's `recipe/build.py` functions unchanged).
+**Recipe interface.** One factory per effect: `make(ctx, placement) -> renderer`, from `recipe/apply.py` in the record when present, else from an engine adapter (`editclone.apply.adapters`, for records written before this interface: they call the record's `recipe/build.py` functions unchanged).
 
 ```python
 ctx: ApplyContext        # width, height, fps, frames, work_dir, words (output timeline), size "WxH",
@@ -585,7 +586,7 @@ Adapter options: `warm-light-leak` `flat_after_scale` (the incoming shot keeps s
 
 **apply-log.json** (`editmetry.apply-log/v1`): `plan_sha256`, `recording` (fps, size, audio), `output`, `time_map` (`raw_start_s`, `raw_end_s`, `out_start_f`, `out_end_f`), `placements` (`id`, `effect`, `stage`, `start_f`, `end_f`, `entry`, `rule`, `overrides`, `decorative`), `words`, `frames` (`f`, `raw_f`, `layers` in drawing order), `wall_s`.
 
-**Recipes and the checkout.** Before a recipe file is imported the engine sets `EDITMETRY_REPO` to this checkout (unless the user set it), so a recipe that carries another computer's path as a default never uses it. `library export` and `doctor` warn about such defaults.
+**Recipes and the checkout.** Before a recipe file is imported the engine sets `EDITCLONE_REPO` to this checkout (unless the user set it), so a recipe that carries another computer's path as a default never uses it. `library export` and `doctor` warn about such defaults.
 
 **sbs** puts A and B side by side at B's height and frame rate (A scaled with Lanczos, aspect kept), each with a label row: its name and the frame number. `--diff` adds a third panel, the absolute difference ×4. `--range A-B` keeps frames A..B-1 (numbers stay absolute). Sound is B's. It is the tool an owner judges a re-drawing or an applied edit with. The filter graph is passed inline (`-filter_complex`); when the FFmpeg build has no `drawtext` (no libfreetype), the labels are drawn with Pillow on the decoded frames (same layout).
 
@@ -607,11 +608,11 @@ The apply planner brief (`skill/references/apply-planner.md`) holds only questio
 | `checks` | the editor's own frame checks | none |
 | `never` | what the editor never does | `never` |
 
-`editmetry brief --editor ID [--out FILE]` writes `editmetry.planner-inputs/v1`: `editor`, `title`, `record` (`editors/<id>`, library-relative), `counts`, `sources` (label, length, size), `profile` (all eleven keys; a missing list is `[]`, a missing object `{}`), `field_origin` (where each key came from), `missing` and `legacy` (key lists), `rules` (id, status, title, does, when, not_when, limits, note, support counts), `effects` (every effect a rule or the alphabet names: `in_library`, `status`, `verdict`, `usable`, `why_not`), `overrides` and `design` (file names or null), `used_objects` (`file`, `objects`, `rejected`). It holds no absolute path and is deterministic. A planner answers a question whose key is `missing` from the prose files or not at all, and tells the owner.
+`editclone brief --editor ID [--out FILE]` writes `editmetry.planner-inputs/v1`: `editor`, `title`, `record` (`editors/<id>`, library-relative), `counts`, `sources` (label, length, size), `profile` (all eleven keys; a missing list is `[]`, a missing object `{}`), `field_origin` (where each key came from), `missing` and `legacy` (key lists), `rules` (id, status, title, does, when, not_when, limits, note, support counts), `effects` (every effect a rule or the alphabet names: `in_library`, `status`, `verdict`, `usable`, `why_not`), `overrides` and `design` (file names or null), `used_objects` (`file`, `objects`, `rejected`). It holds no absolute path and is deterministic. A planner answers a question whose key is `missing` from the prose files or not at all, and tells the owner.
 
 **used-objects.json** (`editmetry.used-objects/v1`): `{schema, editor, note?, edits: [{video, date, object, scenes}], rejected?: [{..., why_rejected}]}`. Step 3 of apply reads it (an object used before is not picked again unless the script's idea is literally the same); step 5 appends one entry per finished edit.
 
-## 25. Voice chain (`editmetry voice`)
+## 25. Voice chain (`editclone voice`)
 
 One Whisper pass over a whole recording merges retakes into one long word, so the transcript and the speech cut of a recording come from the voice chain. All local (faster-whisper from disk, DeepFilterNet when installed); nothing is downloaded.
 
@@ -623,7 +624,7 @@ One Whisper pass over a whole recording merges retakes into one long word, so th
 
 ## 26. Gates (`editmetry.gates-report/v1`)
 
-`editmetry gates <video>` runs four gates and writes `<video>.gates.json` (or `--report`): `{schema, video, lufs_target, tolerance, result: PASSED|FAILED|INCOMPLETE, failed: [names], skipped: [names], gates: [{name, status: passed|failed|skipped, summary, numbers, reasons, seconds, ...}]}`. A failing gate exits 1. A gate that could not measure is `skipped` and the run `INCOMPLETE` (exit 1; `--allow-skipped` makes it 0 when nothing failed): **not measured is never a pass.** A gate that crashes counts as failed.
+`editclone gates <video>` runs four gates and writes `<video>.gates.json` (or `--report`): `{schema, video, lufs_target, tolerance, result: PASSED|FAILED|INCOMPLETE, failed: [names], skipped: [names], gates: [{name, status: passed|failed|skipped, summary, numbers, reasons, seconds, ...}]}`. A failing gate exits 1. A gate that could not measure is `skipped` and the run `INCOMPLETE` (exit 1; `--allow-skipped` makes it 0 when nothing failed): **not measured is never a pass.** A gate that crashes counts as failed.
 
 - `black_frozen`: black, empty and frozen stretches (a held card is allowed).
 - `loudness`: integrated loudness within `--lufs` +- `--tolerance`, true peak <= -1 dBTP.

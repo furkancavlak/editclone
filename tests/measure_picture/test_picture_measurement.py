@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from editmetry.measure import motion, shots, text
+from editclone.measure import motion, shots, text
 from tests.fixtures.make_fixture import build
 
 

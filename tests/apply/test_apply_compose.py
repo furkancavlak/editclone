@@ -6,11 +6,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from editmetry import proc
-from editmetry.apply.compose import apply
-from editmetry.apply.compose import main as apply_main
-from editmetry.apply.sbs import side_by_side
-from editmetry.library.store import check_library
+from editclone import proc
+from editclone.apply.compose import apply
+from editclone.apply.compose import main as apply_main
+from editclone.apply.sbs import side_by_side
+from editclone.library.store import check_library
 
 from apply_helpers import (RAW_H, RAW_W, decode_levels, make_library, make_recording, make_words, plan_doc,
                            read_frames, write_plan)
@@ -114,7 +114,7 @@ def test_cli_reports_a_bad_plan(tmp_path: Path, capsys):
 @pytest.mark.parametrize("use_drawtext", [True, False])
 def test_side_by_side_labels_with_and_without_drawtext(tmp_path: Path, use_drawtext: bool):
     """FFmpeg builds without libfreetype have no drawtext: the labels are then drawn with Pillow, same layout."""
-    from editmetry.apply.sbs import ffmpeg_filters
+    from editclone.apply.sbs import ffmpeg_filters
 
     if use_drawtext and "drawtext" not in ffmpeg_filters():
         pytest.skip("this FFmpeg has no drawtext")

@@ -14,8 +14,8 @@ if str(FIXTURES) not in sys.path:
     sys.path.insert(0, str(FIXTURES))
 
 import make_probe  # noqa: E402
-from editmetry import proc  # noqa: E402
-from editmetry.measure.bundle import measure  # noqa: E402
+from editclone import proc  # noqa: E402
+from editclone.measure.bundle import measure  # noqa: E402
 
 
 SIZE = (540, 960)

@@ -14,7 +14,7 @@
   },
   "planner": {
    "type": "object",
-   "description": "what the apply planner reads about this editor (contracts section 24); every key optional, a missing key is reported by editmetry brief",
+   "description": "what the apply planner reads about this editor (contracts section 24); every key optional, a missing key is reported by editclone brief",
    "properties": {
     "read_first": {
      "type": "array",

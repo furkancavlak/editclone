@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from editmetry.plan import anchors
-from editmetry.plan.auto import auto_plan, main as auto_main
-from editmetry.plan.compile import compile
-from editmetry.plan.validate import main as validate_main
-from editmetry.plan.validate import validate
-from editmetry.schema import errors as schema_errors
+from editclone.plan import anchors
+from editclone.plan.auto import auto_plan, main as auto_main
+from editclone.plan.compile import compile
+from editclone.plan.validate import main as validate_main
+from editclone.plan.validate import validate
+from editclone.schema import errors as schema_errors
 
 from plan_helpers import fixture_documents
 

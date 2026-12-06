@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from editmetry import schema
-from editmetry.learn.verify import main, verify
-from editmetry.paths import schemas_dir
+from editclone import schema
+from editclone.learn.verify import main, verify
+from editclone.paths import schemas_dir
 
 from learn_library_helpers import event, example, make_work, write_json
 

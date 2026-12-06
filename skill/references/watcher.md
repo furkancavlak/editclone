@@ -9,7 +9,7 @@ You watch ONE chunk of a finished, edited video and write down every editing dec
 - `WORK/diffs/sNNNNNN.jpg`: same layout, shows what changed since the previous frame (bright = changed). Use it to find small moves, text appearing, flashes. A diff decides nothing by itself; confirm on the strip.
 - `WORK/measure/words.json`: spoken words with times (`words[i]`). You cannot hear; this is how you know what is said and when.
 - `WORK/measure/measure.json`: engine measurements (cuts, motion, text boxes, sound hits). Hints only; they can be wrong or missing things.
-- For a closer look at any range: run `editmetry frames WORK --range START-END` (end exclusive; optionally `--roi x,y,w,h` in 0..1) and read the images it prints. Use it whenever you are unsure about a small move, a scale change, a font, or exact start/end frames.
+- For a closer look at any range: run `editclone frames WORK --range START-END` (end exclusive; optionally `--roi x,y,w,h` in 0..1) and read the images it prints. Use it whenever you are unsure about a small move, a scale change, a font, or exact start/end frames.
 
 **Hard rule: you must LOOK.** Open every strip image of your chunk with your image-reading tool, in order. Pixel statistics, diff scripts or measurements may point you to a place, but they never replace looking at the strip; an observations file written without reading the strips is rejected.
 
@@ -37,4 +37,4 @@ Look especially for:
 
 ## Output
 
-Write `WORK/observations/<chunk>.json` in schema `editmetry.observations/v1` (contracts section 18; `source_sha256` from `prepare.json`, `observer.model` = your model id, `pass` = 1). Then run `editmetry verify WORK/observations/<chunk>.json` and fix until it passes. Reply with one line: event count and anything you were unsure about.
+Write `WORK/observations/<chunk>.json` in schema `editmetry.observations/v1` (contracts section 18; `source_sha256` from `prepare.json`, `observer.model` = your model id, `pass` = 1). Then run `editclone verify WORK/observations/<chunk>.json` and fix until it passes. Reply with one line: event count and anything you were unsure about.

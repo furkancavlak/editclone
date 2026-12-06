@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from editmetry import schema
-from editmetry.paths import schemas_dir
+from editclone import schema
+from editclone.paths import schemas_dir
 
 
 EXAMPLES = schemas_dir() / "examples"

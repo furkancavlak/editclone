@@ -11,14 +11,14 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from editmetry import proc
-from editmetry.check.compare import compare
-from editmetry.gates import black_frozen as KB
-from editmetry.gates import common as O
-from editmetry.gates import loudness as KL
-from editmetry.gates import run as KR
-from editmetry.gates import sync as KS
-from editmetry.gates import text as KT
+from editclone import proc
+from editclone.check.compare import compare
+from editclone.gates import black_frozen as KB
+from editclone.gates import common as O
+from editclone.gates import loudness as KL
+from editclone.gates import run as KR
+from editclone.gates import sync as KS
+from editclone.gates import text as KT
 
 FPS_ = 10
 

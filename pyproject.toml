@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "editmetry"
+name = "editclone"
 version = "0.0.1"
 description = "Measure the editing language of a reference video and apply it to your own talking footage."
 readme = "README.md"
@@ -23,13 +23,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-# text gate (editmetry gates): EasyOCR, Apache-2.0; pulls PyTorch, BSD-3-Clause. Heavy, so optional.
+# text gate (editclone gates): EasyOCR, Apache-2.0; pulls PyTorch, BSD-3-Clause. Heavy, so optional.
 ocr = ["easyocr>=1.7"]
-# voice loudness through pyloudnorm (MIT); without it the same BS.1770 algorithm built into editmetry is used
+# voice loudness through pyloudnorm (MIT); without it the same BS.1770 algorithm built into editclone is used
 loudness = ["pyloudnorm>=0.1"]
 
 [project.scripts]
-editmetry = "editmetry.cli:main"
+editclone = "editclone.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

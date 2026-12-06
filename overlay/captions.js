@@ -184,5 +184,5 @@
     return { frame, group: layout };
   }
 
-  window.EditmetryCaptions = { drawAtFrame, debugAtFrame, displayText };
+  window.EditCloneCaptions = { drawAtFrame, debugAtFrame, displayText };
 })();

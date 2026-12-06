@@ -27,7 +27,7 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from editmetry import proc  # noqa: E402
+from editclone import proc  # noqa: E402
 
 
 REFERENCE_WIDTH = 1080
@@ -601,7 +601,7 @@ def build(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the deterministic Editmetry watcher probe.")
+    parser = argparse.ArgumentParser(description="Build the deterministic EditClone watcher probe.")
     parser.add_argument("out_dir", type=Path)
     parser.add_argument("--size", default="1080x1920")
     parser.add_argument("--fps", type=int, default=DEFAULT_FPS)
