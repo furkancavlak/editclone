@@ -18,7 +18,7 @@ import numpy as np
 
 from editclone import cache, proc
 from editclone.apply import plan as plan_mod
-from editclone.apply import object_trace
+from editclone.apply import finish, object_trace
 from editclone.apply.reader import FrameReader, recording_info
 from editclone.apply.recipe import STAGES, ApplyContext, factory
 from editclone.library.store import root as library_root
@@ -122,7 +122,8 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         placement = {"id": raw["id"], "effect": effect, "at_f": int(at_f), "until_f": int(until_f) if until_f is not None else None,
                      "params": params, "set": assignments, "options": raw.get("options", {}), "record_dir": record_dir,
                      "rule": raw.get("rule"), "overrides": applied, "decorative": bool(raw.get("decorative", False)),
-                     "matte": raw.get("matte")}
+                     "matte": raw.get("matte"),
+                     "sound": raw.get("sound", True)}
         make, entry = factory(record_dir, effect)
         renderer = make(ctx, placement)
         if getattr(renderer, "stage", None) not in STAGES:
@@ -135,6 +136,8 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         for (a0, a1, a_id), (b0, _b1, b_id) in zip(spans, spans[1:]):
             if b0 < a1:
                 raise ValueError(f"placements {a_id} and {b_id}: two {stage} effects overlap at frame {b0}")
+    plan["_sfx"] = finish.resolve_sfx(plan, placed, words, tm)
+    plan["_grade"] = finish.check_grade(plan.get("grade", []), tm.frames)
     object_trace.validate(plan.get("visual_checks", []), {p["id"] for p, _, _ in placed},
                           tm.frames, ctx.width, ctx.height)
     return plan, tm, placed, ctx
@@ -167,6 +170,10 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         renderer.prepare()
     output = plan["output"]
     audio = _render_audio(recording, tm, ctx.work_dir, output.get("loudness_lufs", -14.0)) if info["has_audio"] else None
+    sfx = plan["_sfx"]
+    if sfx:
+        audio = finish.mix_sfx(audio, sfx, tm, ctx.work_dir)
+    grade = plan["_grade"]
     final = out / "final.mp4"
     checks = plan.get("visual_checks", [])
     trace = object_trace.ObjectTrace(out, checks, ctx) if checks else None
@@ -185,7 +192,7 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
     try:
         for f in range(tm.frames):
             raw_f = tm.raw_frame(f, info["fps"])
-            picture = reader.get(raw_f)
+            picture = finish.grade_at(grade, f, reader.get(raw_f)) if grade else reader.get(raw_f)
             active = []
             for i in order:
                 placement, renderer, _entry = placed[i]
@@ -220,6 +227,8 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
                        for p, r, entry in placed],
         "matte": matte_run.log() if matte_run else None,
         "words": ctx.words,
+        "sfx": [{k: v for k, v in e.items()} for e in sfx],
+        "grade": grade,
         "frames": frames_log,
         "wall_s": round(time.perf_counter() - started, 1),
     }

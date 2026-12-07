@@ -44,6 +44,8 @@
    "additionalProperties": false
   },
   "placements": {"type": "array", "items": {"$ref": "#/$defs/placement"}},
+  "sfx": {"type": "array", "items": {"$ref": "#/$defs/sfx"}},
+  "grade": {"type": "array", "items": {"$ref": "#/$defs/grade"}},
   "visual_checks": {"type": "array", "items": {"$ref": "#/$defs/visual_check"}}
  },
  "required": ["schema", "recording", "output", "keep", "placements"],
@@ -74,6 +76,31 @@
    "then": {"required": ["direction", "travel"]},
    "additionalProperties": false
   },
+  "sfx": {
+   "type": "object",
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+    "path": {"type": "string", "minLength": 1},
+    "at_f": {"oneOf": [{"type": "integer", "minimum": 0},
+                       {"type": "object", "properties": {"$word": {"type": "integer", "minimum": 0}, "edge": {"enum": ["start", "end"]}, "offset_f": {"type": "integer", "minimum": -60, "maximum": 60}},
+                        "required": ["$word"], "additionalProperties": false}]},
+    "gain_db": {"type": "number", "minimum": -60, "maximum": 12}
+   },
+   "required": ["path", "at_f"], "additionalProperties": false
+  },
+  "grade": {
+   "type": "object",
+   "properties": {
+    "from_f": {"type": "integer", "minimum": 0},
+    "to_f": {"type": "integer", "minimum": 1},
+    "exposure": {"type": "number", "minimum": -4, "maximum": 4},
+    "contrast": {"type": "number", "minimum": 0.2, "maximum": 3},
+    "saturation": {"type": "number", "minimum": 0, "maximum": 3},
+    "temperature": {"type": "number", "minimum": -10000, "maximum": 10000},
+    "highlights": {"type": "number", "minimum": -1, "maximum": 1}
+   },
+   "additionalProperties": false
+  },
   "word_ref": {
    "type": "object",
    "properties": {
@@ -98,6 +125,7 @@
     "options": {"type": "object"},
     "rule": {"type": ["string", "null"]},
     "note": {"type": "string"},
+    "sound": {"type": "boolean", "description": "false: do not add the effect record's own sound events for this placement"},
     "decorative": {"type": "boolean", "description": "text this placement draws is decoration, not meant to be read: the text gate does not hold it to the minimum size"}
     ,"matte": {
      "type": "object",
