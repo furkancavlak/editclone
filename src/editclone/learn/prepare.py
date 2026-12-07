@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from editclone import proc, schema
-from editclone.learn import tiles
+from editclone.learn import coverage, tiles
 from editclone.measure.bundle import measure
 
 
@@ -371,6 +371,7 @@ def prepare(
     chunk_s: float = 8.0,
     frame_w: int | None = None,
     speech: bool = True,
+    watch_mode: str = "standard",
 ) -> Path:
     """Prepare *video* for watcher agents and return ``prepare.json``."""
     video, out_dir = Path(video), Path(out_dir)
@@ -387,6 +388,10 @@ def prepare(
     measure_path = measure(video, out_dir / "measure", lang=lang, speech=speech)
     measurement = _json(measure_path)
     source = measurement["source"]
+    if watch_mode not in ("survey", "standard"):
+        raise ValueError("unknown watch mode")
+    if watch_mode == "survey" and frame_w is None:
+        frame_w = 192
     strip_layout = tiles.strip_layout(int(source["width"]), int(source["height"]), frame_w)
     overview_layout = tiles.overview_layout(int(source["width"]), int(source["height"]))
     layout: dict[str, Any] = {**strip_layout, "overview": overview_layout}
@@ -406,10 +411,14 @@ def prepare(
         "overview": overview,
         "chunks": _chunks(measurement, words, strips, chunk_s, strip_size),
     }
+    if watch_mode == "survey":
+        document["watch_mode"] = "survey"
     found = schema.errors(document, "prepare")
     if found:
         raise ValueError("invalid prepare JSON: " + "; ".join(found[:10]))
     result = out_dir / "prepare.json"
+    if watch_mode == "survey":
+        coverage.write_manifest(out_dir, document)
     result.write_bytes(_json_bytes(document))
     return result
 
@@ -428,9 +437,13 @@ def main(args: argparse.Namespace) -> int:
             chunk_s=args.chunk_seconds,
             frame_w=args.frame_width,
             speech=not args.no_speech,
+            watch_mode=getattr(args, "watch_mode", "standard"),
         )
     except (ValueError, proc.ProcError, proc.ToolMissing, OSError) as error:
         print(f"editclone: prepare failed: {error} / hazirlama basarisiz: {error}", file=sys.stderr)
         return 2
     print(os.fspath(result))
+    if getattr(args, "watch_mode", "standard") == "survey":
+        count = _json(result)["source"]["frames"]
+        print(f"{count} frames prepared; presentation unverified until the audited passes complete", file=sys.stderr)
     return 0

@@ -1,0 +1,22 @@
+{
+ "schema": "editmetry.object-trace/v1",
+ "plan_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "video_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+ "checks": [
+  {
+   "kind": "z_order",
+   "object": "card",
+   "behind": "disc",
+   "placement": "scene",
+   "start_f": 3,
+   "end_f": 6,
+   "roi": [
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ ],
+ "samples": []
+}

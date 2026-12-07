@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.object-trace/v1",
+ "type": "object",
+ "required": ["schema", "plan_sha256", "video_sha256", "checks", "samples"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "editmetry.object-trace/v1"},
+  "plan_sha256": {"$ref": "#/$defs/hash"}, "video_sha256": {"$ref": "#/$defs/hash"},
+  "checks": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+  "samples": {"type": "array", "items": {
+   "type": "object", "required": ["check", "layer", "f", "image", "sha256"], "additionalProperties": false,
+   "properties": {
+    "check": {"type": "integer", "minimum": 0}, "layer": {"enum": [0,1]}, "f": {"type": "integer", "minimum": 0},
+    "image": {"type": "string", "pattern": "^[0-9]+-[01]-[0-9]+\\.png$"}, "sha256": {"$ref": "#/$defs/hash"}
+   }
+  }}
+ },
+ "$defs": {"hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

@@ -29,6 +29,7 @@ That is one editor and one video. Every rule learned so far is a `candidate` or 
 | Step | Command | What it does |
 |---|---|---|
 | Prepare | `editclone prepare <video> --out WORK` | every frame as labelled strips, difference strips, an overview, chunks for watchers; words with times |
+| Survey | `editclone prepare VIDEO --out WORK --watch-mode survey` | 192 px survey of every frame, targeted native close-ups and two-pass collation. Trusted image-tool responses are required to certify presentation. |
 | Look closer | `editclone frames WORK --range A-B [--roi]` | full-size frames of a range |
 | Collate | `editclone collate WORK` | merges the watchers' notes into one timeline and cross-checks it against measured cuts, motion and text |
 | Verify | `editclone verify <file or record>` | checks anything an agent wrote |

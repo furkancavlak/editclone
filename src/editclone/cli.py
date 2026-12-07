@@ -99,6 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--lang", default="auto", help="speech language code, e.g. tr, en (default: detect)")
     s.add_argument("--chunk-seconds", type=float, default=8.0, help="target length of one watcher chunk (default 8)")
     s.add_argument("--frame-width", type=int, default=None, metavar="PX", help="tile width in the strips (default 384 portrait, 768 landscape)")
+    s.add_argument("--watch-mode", choices=["standard", "survey"], default="standard")
     s.add_argument("--no-speech", action="store_true", help="skip word timing")
 
     s = sub.add_parser("frames", help="write a range of frames at full size (or a cropped region) for a closer look")
@@ -108,12 +109,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--width", type=int, default=None, metavar="PX", help="force the tile width")
 
     s = sub.add_parser("collate", help="merge the watchers' observation files into one learned timeline and cross-check it against the measurements")
+    s.add_argument("--require-coverage", action="store_true", help="finalize after the audited detail pass")
     s.add_argument("work_dir")
     s.add_argument("--out", default=None, metavar="FILE")
 
     s = sub.add_parser("verify", help="check a learning file (prepare, observations, learned timeline, rules, editor, effect) or a library record folder")
     s.add_argument("path")
     s.add_argument("--prepare", default=None, metavar="DIR", help="work folder the file belongs to")
+    s.add_argument("--require-coverage", action="store_true", help="check prepared images against host image responses and detail reviews")
 
     s = sub.add_parser("library", help="list, check or export what has been learned")
     s.add_argument("action", choices=["list", "check", "export"])
@@ -182,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--report", default=None, metavar="FILE", help="JSON report (default <video>.gates.json)")
     s.add_argument("--skip", default="", metavar="A,B", help="gates to skip (they are reported as SKIPPED, never as passed)")
     s.add_argument("--allow-skipped", action="store_true", help="exit 0 when nothing failed even if a gate was skipped")
+    s.add_argument("--require-visual-checks", action="store_true", help="require approved visual checks and matching object evidence")
     return p
 
 

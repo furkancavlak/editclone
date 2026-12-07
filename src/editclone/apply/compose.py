@@ -19,6 +19,7 @@ import numpy as np
 
 from editclone import cache, proc
 from editclone.apply import plan as plan_mod
+from editclone.apply import object_trace
 from editclone.apply.recipe import STAGES, ApplyContext, factory
 from editclone.library.store import root as library_root
 
@@ -182,6 +183,8 @@ def build(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         for (a0, a1, a_id), (b0, _b1, b_id) in zip(spans, spans[1:]):
             if b0 < a1:
                 raise ValueError(f"placements {a_id} and {b_id}: two {stage} effects overlap at frame {b0}")
+    object_trace.validate(plan.get("visual_checks", []), {p["id"] for p, _, _ in placed},
+                          tm.frames, ctx.width, ctx.height)
     return plan, tm, placed, ctx
 
 
@@ -191,7 +194,10 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
     started = time.perf_counter()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    plan_digest = cache.file_sha256(plan_path)
     plan, tm, placed, ctx = build(plan_path, out, library, editor)
+    if cache.file_sha256(plan_path) != plan_digest:
+        raise ValueError("apply plan changed while building the render")
     ctx.work_dir.mkdir(parents=True, exist_ok=True)
     recording = Path(plan["recording"]["path"])
     info = _recording_info(recording)
@@ -200,6 +206,8 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
     output = plan["output"]
     audio = _render_audio(recording, tm, ctx.work_dir, output.get("loudness_lufs", -14.0)) if info["has_audio"] else None
     final = out / "final.mp4"
+    checks = plan.get("visual_checks", [])
+    trace = object_trace.ObjectTrace(out, checks, ctx) if checks else None
     quality = ["-crf", "23", "-preset", "ultrafast"] if draft else ["-crf", "16", "-preset", "medium"]
     command: list[Any] = [proc.tool("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                           "-s", f"{ctx.width}x{ctx.height}", "-r", str(ctx.fps), "-i", "-"]
@@ -223,6 +231,8 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
                     picture = renderer.frame(f, picture)
                     active.append(placement["id"])
             frames_log.append({"f": f, "raw_f": raw_f, "layers": active})
+            if trace:
+                trace.capture(f, [(placed[i][0], placed[i][1]) for i in order if placed[i][0]["id"] in active])
             assert encoder.stdin is not None
             encoder.stdin.write(np.ascontiguousarray(picture, dtype=np.uint8).tobytes())
     except BrokenPipeError as exc:
@@ -237,7 +247,7 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         raise proc.ProcError(command, code, " | ".join(tail.strip().splitlines()[-6:]))
     log = {
         "schema": "editmetry.apply-log/v1",
-        "plan_sha256": cache.file_sha256(plan_path),
+        "plan_sha256": plan_digest,
         "recording": {"fps": info["fps"], "width": info["width"], "height": info["height"], "has_audio": info["has_audio"]},
         "output": {"width": ctx.width, "height": ctx.height, "fps": ctx.fps, "frames": tm.frames,
                    "loudness_lufs": output.get("loudness_lufs", -14.0) if audio is not None else None},
@@ -249,6 +259,8 @@ def apply(plan_path: str | Path, out_dir: str | Path, library: str | None = None
         "frames": frames_log,
         "wall_s": round(time.perf_counter() - started, 1),
     }
+    if trace:
+        log.update(trace.finish(log["plan_sha256"], final))
     (out / "apply-log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     return final
 

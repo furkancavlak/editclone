@@ -319,7 +319,7 @@ recording ── measure ──▶ plan (agent reading rules.json and style.md, 
 
 ## 17. Work folder (`editmetry.prepare/v1`)
 
-`prepare(video: Path, out_dir: Path, lang: str = "auto", chunk_s: float = 8.0, frame_w: int | None = None, speech: bool = True) -> Path` writes:
+`prepare(video: Path, out_dir: Path, lang: str = "auto", chunk_s: float = 8.0, frame_w: int | None = None, speech: bool = True, watch_mode: str = "standard") -> Path` writes:
 
 ```
 DIR/prepare.json
@@ -358,7 +358,17 @@ Rules:
 - **words** is `[first_i, last_i]` of `words.json` entries overlapping the chunk, or `null`.
 - Paths inside `prepare.json` are relative to DIR with forward slashes, except `source.path`.
 
-`frames(work_dir: Path, start_f: int, end_f: int, roi: tuple[float, float, float, float] | None = None, width: int | None = None) -> list[Path]` writes the frames `start_f..end_f-1` at full source resolution (or cropped to the normalized `roi`), labelled as above. Tiles are never downscaled unless `width` asks for it. Images are tiled to stay within 1568 px on the long edge; when a single tile is already larger than that (a whole 1080x1920 frame), the image holds exactly one tile at native size, and the caller should pass `roi` to see native pixels. Several images when one is not enough (`DIR/zoom/f000120-000135_1.jpg`, `_2`, ...). Every frame of the range is present. The command prints the paths, one per line.
+`frames(work_dir: Path, start_f: int, end_f: int, roi: tuple[float, float, float, float] | None = None, width: int | None = None) -> list[Path]` writes the frames `start_f..end_f-1` at full source resolution (or cropped to the normalized `roi`), labelled as above. Tiles are never downscaled unless `width` asks for it. Images are tiled to stay within 1568 px on the long edge; when a single tile is already larger than that (a whole 1080x1920 frame), the image holds exactly one tile at native size, and the caller should pass `roi` to see native pixels. Several images when one is not enough (`DIR/zoom/f000120-000135-<key>_1.jpg`, `_2`, ...). Every frame of the range is present. The command prints the paths, one per line.
+
+### Survey and detail passes
+
+`prepare --watch-mode survey` defaults to 192 px wide tiles and accepts an explicit `--frame-width`. Every normalized frame and difference retains its tile and label. The SHA-256 of `watch-coverage.json` identifies the survey. This manifest binds the source, complete prepare document, actual decoded ranges and JPEG bytes. Source, range, ROI and requested width identify each close-up sheet. Full-resolution detail sheets are streamed from the same normalized sequence.
+
+A survey observation includes `coverage_sha256` and optional `closeups` with `{start_f,end_f,roi,reason}`. `collate WORK` creates `learned-timeline.provisional.json` and `detail-requests.json`. Each request includes the neighbouring frames when available. Requests cover explicit close-ups, unsure events, one-frame events, each crosscheck disagreement and one source-seeded spot check per core. Write `reviews/<id>.json` with `{request,status,finding}`. Use `resolved`, `uncertain` or `rejected`. A resolved review may supply an `event` in the observations event format to add or correct a finding. Request IDs bind both passes to this revision. Final event IDs are assigned after reconciliation. Decision event IDs refer to the provisional timeline.
+
+For independent presentation evidence the host supplies a **trusted read-only transcript directory** via `EDITCLONE_WATCH_AUDIT`. The watcher must have no write access to it. Under `<manifest-file-sha256>/<chunk>/`, `survey.jsonl` and `detail.jsonl` contain the corresponding agent's tool messages, one JSON record per line (message object directly or under `message`). The verifier pairs assistant `Read` calls with absolute `input.file_path` to successful user-role `tool_result` responses with matching `tool_use_id` and base64 image blocks. It compares the returned image bytes with the actual JPEG SHA-256. The host can link these names to its original transcripts. No transcript is copied into a library. Missing, text-only or re-encoded responses leave presentation unverified.
+
+After all survey observations exist, `verify WORK/observations/cNN.json --require-coverage` verifies that chunk's survey and detail responses. `collate WORK --require-coverage` writes the final timeline only after all checks succeed. `verify WORK/learned-timeline.json --require-coverage` reconstructs it independently from the current inputs. Every picture and difference strip in every assigned chunk must have an image response. Overlapping margins count once in the final `survey_review.presented_frames`. Resolved, uncertain and rejected decisions remain in the report. Uncertain and rejected linked events are withheld from the final events. These counts measure presentation. Event detection and model costs require a separate scored probe and model usage records.
 
 ## 18. Observations (`editmetry.observations/v1`)
 
@@ -534,6 +544,7 @@ library/
 
 - **Watching** a chunk (seeing and recording): Sonnet, if it catches as much as Opus on the probe video (a synthetic video with known 1, 2, 4 and 8 pixel moves, soft shadows and small text changes); otherwise Opus.
 - **Interpreting** (whole-video structure, collated timeline to rules, effect analysis, writing and comparing recipes, planning an edit, reviewing the output): Opus.
+- Optional `survey` and `detail` model settings inherit `watch` and `interpret` respectively when absent.
 - **Final wording** of `style.md`, `rules.json` and an effect's description: the session's main model (the strongest one the user has).
 
 The skill reads the model of each role from `skill/models.json` (`{"watch", "interpret", "final"}`; `"session"` = the main conversation does it itself). No model name is written in engine code.
@@ -630,3 +641,14 @@ One Whisper pass over a whole recording merges retakes into one long word, so th
 - `loudness`: integrated loudness within `--lufs` +- `--tolerance`, true peak <= -1 dBTP.
 - `sync`: audio and video stream lengths and starts, frame count, optional `--expected-seconds`.
 - `text` (EasyOCR, optional extra `ocr`; models never downloaded): at least `--ocr-frames` samples and **at least one per second**. Sizes scale by the frame's **shorter side** (1080 for a vertical reel). (1) **Size**: the ink height of a text line (measured from the pixels inside the OCR box, not the padded box) below `--min-text-px` (default 30 px at 1080, about 10 px on a 360 px phone) fails, unless the frame lies in a placement marked `"decorative": true` in `apply-log.json` (next to the video, or `--apply-log`). (2) **Phone pass**: the frame shrunk to 360 px wide is read again; a text at least `--min-height` (48 px at 1080) high that is not found again fails; a smaller one is listed as information.
+
+### Object checks on the encoded output
+
+An apply plan may include `visual_checks`. Each entry names the placement, object, normalized output ROI and half-open output-frame window. For `pop_in`, `entry` is `slide`, `fade`, `hard` or `flash`. A slide also specifies `direction` of travel and `travel` as a fraction of the canvas width or height. For `z_order` the named object is in front of `behind` in the same placement, or in `behind_placement`. Optional `allow_overlap` ranges exempt intentionally reversed frames. A one-frame check requests single-frame priority.
+
+In a check window a recipe can return a straight uint8 RGBA canvas via `object_layer(f, name)`. A transparent image represents a known empty mask. `None` represents unavailable evidence. Subsequent source/transform/transition stages can transport earlier samples via `transform_layer(f, rgba)`. If this is unavailable, the sample is omitted. The composer crops samples after those stages. The apply log binds the plan, final MP4 and object-trace manifest by SHA-256. The manifest binds every isolated PNG.
+
+`gates VIDEO --apply-log LOG` runs the declared object gates in addition to the four standard gates. `--require-visual-checks` also accepts a sibling apply log and makes missing visual checks or evidence incomplete (exit 1 even with `--allow-skipped`). Each failure reports the object, placement, ROI, observed value, first failing frame and a crop from the decoded final.
+
+- `pop_in` compares a three-frame baseline and three settled frames around the entry. It estimates visible area, opacity and centroid from the isolated settled color against the local background. For a slide, first-visible area at least 90% of settled area and less than 70% of planned signed travel fails. A fade at settled opacity on its first visible frame and an isolated one-frame appearance also fail. Hard entries and planned flashes are permitted. Strong background changes, inadequate contrast and objects without a distinguishable dominant color give insufficient evidence.
+- `z_order` compares final RGB to both isolated colors where the two alpha masks are opaque. More than 10% clearly reversed for three successive frames fails. A one-frame priority check fails on that frame alone. Ambiguous colors or a missing required layer give insufficient evidence. These are initial thresholds calibrated on the synthetic sibling videos.

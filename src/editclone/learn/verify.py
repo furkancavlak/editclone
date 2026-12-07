@@ -71,10 +71,12 @@ def _observations_context(obj: dict[str, Any], path: Path, prepare_dir: Path | N
     return found
 
 
-def verify(path: str | Path, prepare_dir: str | Path | None = None) -> list[str]:
+def verify(path: str | Path, prepare_dir: str | Path | None = None, *, require_coverage: bool = False) -> list[str]:
     """Return stable problems for a learning JSON file or library record folder."""
     target = Path(path)
     if target.is_dir():
+        if require_coverage:
+            return verify(target / "prepare.json", target, require_coverage=True)
         from editclone.library.store import check_record
 
         return check_record(target)
@@ -94,6 +96,24 @@ def verify(path: str | Path, prepare_dir: str | Path | None = None) -> list[str]
                 Path(prepare_dir) if prepare_dir is not None else None,
             )
         )
+    if require_coverage and not found:
+        from .collate import survey_timeline
+
+        if name not in ("observations", "prepare", "learned-timeline"):
+            return ["coverage requires a prepare, observations or learned-timeline file"]
+        work = Path(prepare_dir) if prepare_dir else (target.parent.parent if name == "observations" else target.parent)
+        if work.name == "prepare.json":
+            work = work.parent
+        try:
+            final, _ = survey_timeline(work, final=True, only_chunk=obj.get("chunk"))
+            if name == "learned-timeline" and obj != final:
+                found.append("timeline differs from the audited result")
+            if name == "observations" and obj != _read_json(work / "observations" / f"{obj['chunk']}.json"):
+                found.append("observations differ from audited chunk")
+            if name == "prepare" and obj != _read_json(work / "prepare.json"):
+                found.append("prepare differs from audited work folder")
+        except (OSError, ValueError, KeyError, StopIteration) as error:
+            found.append(f"coverage: {error}")
     return sorted(set(found))
 
 
@@ -104,7 +124,7 @@ def main(args: Any) -> int:
         print(f"editclone: input does not exist: {target} / girdi yok: {target}", file=sys.stderr)
         return 2
     try:
-        problems = verify(target, getattr(args, "prepare", None))
+        problems = verify(target, getattr(args, "prepare", None), require_coverage=getattr(args, "require_coverage", False))
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"editclone: cannot verify input: {exc} / girdi doğrulanamadı: {exc}", file=sys.stderr)
         return 2

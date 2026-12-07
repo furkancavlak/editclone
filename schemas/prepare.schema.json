@@ -32,6 +32,7 @@
  },
  "properties": {
   "schema": {"const": "editmetry.prepare/v1"},
+  "watch_mode": {"enum": ["standard", "survey"]},
   "source": {"$ref": "#/$defs/source"},
   "layout": {
    "type": "object",

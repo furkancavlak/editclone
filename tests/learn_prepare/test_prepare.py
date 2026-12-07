@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import copy
 import json
 import random
@@ -10,7 +11,7 @@ import cv2
 import numpy as np
 import pytest
 
-from editclone import schema
+from editclone import cache, proc, schema
 from editclone.learn import frames as frame_module
 from editclone.learn import prepare as prepare_module
 from editclone.learn import tiles
@@ -204,3 +205,87 @@ def test_missing_input_is_one_line(capsys: pytest.CaptureFixture[str], tmp_path:
     )
     assert prepare_module.main(args) == 2
     assert len(capsys.readouterr().err.strip().splitlines()) == 1
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("rate,vfr", [("24", False), ("30000/1001", False), ("24", True)])
+def test_frames_cli_preserves_normalized_ids(tmp_path, capsys, rate, vfr):
+    from fractions import Fraction
+    from editclone.cli import main
+
+    work = tmp_path / "kare ölçümü"
+    work.mkdir()
+    video = work / "kaynak görüntü.mkv"
+    # The brightness in the left half encodes the source frame index.
+    ids = np.broadcast_to(np.arange(8, dtype=np.uint8)[:, None, None] * 27 + 20, (8, 64, 256)).copy()
+    ids[:, :, 128:] = 5
+    drop = ["-vf", "select=not(eq(n\\,3))"] if vfr else []
+    proc.run([proc.tool("ffmpeg"), "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray",
+              "-s", "256x64", "-r", rate, "-i", "-", *drop, "-fps_mode:v", "passthrough",
+              "-c:v", "ffv1", video], stdin=ids.tobytes(), timeout=30)
+    doc = read_json(Path("schemas/examples/prepare.valid.json"))
+    fps = float(Fraction(rate))
+    doc["source"].update(path=str(video), sha256=cache.file_sha256(video), fps=fps,
+                         width=256, height=64, duration_s=8/fps)
+    layout = tiles.strip_layout(256, 64)
+    layout["overview"] = tiles.overview_layout(256, 64)
+    doc["layout"] = layout
+    doc["strips"], doc["overview"] = prepare_module._write_images(video, work, doc["source"], layout)
+    (work / "prepare.json").write_text(json.dumps(doc), encoding="utf-8")
+    for start, end in [(0, 1), (7, 8), (2, 6)]:
+        assert main(["frames", str(work), "--range", f"{start}-{end}", "--roi", "0,0,0.5,1"]) == 0
+        path, = capsys.readouterr().out.strip().splitlines()
+        sheet = read_image(Path(path))
+        for slot, f in enumerate(range(start, end)):
+            tile = sheet[:100, slot * 128:(slot + 1) * 128]
+            expected = strip_picture(work, doc, f)[:, :128]
+            label = tiles.labelled_tile(expected, f, fps, 36)[:36]
+            assert psnr(tile[:36], label) > 30
+            assert psnr(tile[36:], expected) > 35
+            assert abs(float(tile[52:80, 16:80].mean()) - int(ids[2 if vfr and f == 3 else f, 0, 0])) <= 2
+    assert main(["frames", str(work), "--range", "7-9"]) == 2
+
+
+def test_frames_passthrough_and_missing_frame(monkeypatch):
+    class Decoder:
+        stdout = io.BytesIO(bytes(2 * 2 * 3))
+        stderr = io.BytesIO()
+
+        def wait(self, timeout=None):
+            return 0
+
+    def decoder(argv, **kwargs):
+        assert argv[argv.index("-vf") + 1] == r"fps=24,select=between(n\,2\,3)"
+        assert argv[argv.index("-fps_mode:v") + 1] == "passthrough"
+        assert "-vsync" not in argv
+        return Decoder()
+
+    monkeypatch.setattr(proc, "tool", lambda _: "ffmpeg")
+    monkeypatch.setattr(proc, "popen", decoder)
+    with pytest.raises(ValueError, match="1 != 2"):
+        list(frame_module._decode_range(Path("source"), dict(width=2,height=2,fps=24), 2, 4))
+
+
+@pytest.mark.slow
+def test_real_vfr_prepare_to_closeup(tmp_path):
+    from editclone.cli import main
+
+    video = tmp_path / "değişken kare.mp4"
+    work = tmp_path / "survey"
+    ids = np.broadcast_to(np.arange(12, dtype=np.uint8)[:,None,None] * 18 + 16, (12,64,256))
+    # Keep the endpoints, but delay source frame 5 by three quarters of a frame.
+    proc.run([proc.tool("ffmpeg"), "-v","error","-f","rawvideo","-pix_fmt","gray","-s","256x64",
+              "-r","24","-i","-", "-vf", r"settb=1/24000,setpts=PTS+750*eq(N\,5)",
+              "-enc_time_base:v","1:24000","-fps_mode:v","vfr","-c:v","libx264","-bf","0",
+              "-crf","0","-pix_fmt","yuv420p",video], stdin=ids.tobytes(), timeout=30)
+    pts = proc.ffprobe_json(video, entries="frame=best_effort_timestamp_time")["frames"]
+    assert float(pts[5]["best_effort_timestamp_time"]) - float(pts[4]["best_effort_timestamp_time"]) > .07
+    assert main(["prepare",str(video),"--out",str(work),"--no-speech","--watch-mode","survey"]) == 0
+    prep = read_json(work/"prepare.json")
+    assert prep["source"]["frames"] == 12
+    sheet, = frame_module.frames(work, 3, 8, roi=(0.,0.,.5,1.))
+    image = read_image(sheet)
+    for slot, source_id in enumerate((3,4,4,6,7)):
+        val = int(ids[source_id,0,0])
+        assert abs(float(image[60:80,slot*128+32:slot*128+64].mean()) - val) < 3
+        assert abs(float(strip_picture(work,prep,slot+3).mean()) - val) < 3

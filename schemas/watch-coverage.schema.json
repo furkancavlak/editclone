@@ -1,0 +1,17 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.watch-coverage/v1",
+ "type": "object", "additionalProperties": false,
+ "required": ["schema", "source_sha256", "prepare_sha256", "frames", "strips"],
+ "properties": {
+  "schema": {"const": "editmetry.watch-coverage/v1"},
+  "source_sha256": {"$ref": "#/$defs/hash"}, "prepare_sha256": {"$ref": "#/$defs/hash"},
+  "frames": {"type": "integer", "minimum": 1},
+  "strips": {"type": "array", "minItems": 1, "items": {
+   "type": "object", "additionalProperties": false, "required": ["id","start_f","end_f","image","diff"],
+   "properties": {"id": {"type": "string", "pattern": "^s[0-9]+$"}, "start_f": {"type": "integer", "minimum": 0},
+                  "end_f": {"type": "integer", "minimum": 1}, "image": {"$ref": "#/$defs/hash"}, "diff": {"$ref": "#/$defs/hash"}}
+  }}
+ },
+ "$defs": {"hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

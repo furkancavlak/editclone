@@ -1,0 +1,15 @@
+{
+ "schema": "editmetry.watch-coverage/v1",
+ "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "prepare_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "frames": 4,
+ "strips": [
+  {
+   "id": "s000001",
+   "start_f": 0,
+   "end_f": 4,
+   "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "diff": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  }
+ ]
+}
