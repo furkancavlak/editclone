@@ -44,3 +44,20 @@ def test_final_pixels_distinguish_the_siblings(tmp_path, variant):
         assert {"pop_in", "z_order"}.issubset(skipped)
         log.write_text("{}")
         assert main(args) == 1
+
+
+@pytest.mark.slow
+def test_z_order_with_every_frame_exempt_is_not_a_pass(tmp_path):
+    """allow_overlap over the whole window leaves nothing measured: INCOMPLETE, never PASSED."""
+    video = make_fixture(tmp_path, "correct")
+    log = video.parent / "apply-log.json"
+    doc = json.loads(log.read_text(encoding="utf-8"))
+    from editclone.gates import z_order
+    from editclone.gates.visual import Evidence
+
+    ev = Evidence(str(video), log)
+    index = next(i for i, c in enumerate(ev.checks) if c["kind"] == "z_order")
+    check = dict(ev.checks[index], allow_overlap=[[ev.checks[index]["start_f"], ev.checks[index]["end_f"]]])
+    with pytest.raises(ValueError):
+        z_order._measure(ev, index, check)
+    assert doc["visual_checks"]

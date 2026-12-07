@@ -51,35 +51,49 @@ class SpeakerCardRenderer:
     def prepare(self) -> None:
         return None
 
-    def frame(self, f: int, picture: np.ndarray) -> np.ndarray:
-        height, width = picture.shape[:2]
+    def _geometry(self, width: int, height: int) -> dict:
+        """Card box, its soft rounded alpha and the region where the person may leave the card (cached per size)."""
+        cached = getattr(self, "_geo", None)
+        if cached and cached["size"] == (width, height):
+            return cached
         x = int(round(self.card[0] * width))
         y = int(round(self.card[1] * height))
         card_w = min(width - x, int(round(self.card[2] * width)))
         card_h = min(height - y, int(round(self.card[3] * height)))
         radius = max(4, int(round(0.045 * card_w)))
-        page = np.empty_like(picture)
-        page[:] = self.background
-        page[: max(2, int(0.012 * height))] = self.accent
-
-        scaled_h = int(round(height * card_w / width))
-        image_y = y - int(round(self.lift * scaled_h))
-        image_layer, _geometry = _place_scaled(picture, card_w, width, height, x, image_y)
         card_alpha = np.zeros((height, width), dtype=np.float32)
         card_alpha[y:y + card_h, x:x + card_w] = _rounded_mask(card_w, card_h, radius)
-        page = np.clip(page * (1.0 - card_alpha[..., None]) + image_layer * card_alpha[..., None], 0, 255).astype(np.uint8)
+        # Allowed spill: everything outside the card from `spill_top` down to the bottom of the top corners, so the
+        # rounded corners do not notch the shoulders. Inside the card nothing is painted twice (alpha there is 0).
+        spill_top = max(0, y - int(round(0.34 * height)))
+        feather = max(2, int(round(0.012 * height)))
+        allowed = np.zeros((height, width), dtype=np.float32)
+        rows = np.arange(height, dtype=np.float32)[:, None]
+        ramp = np.clip((rows - spill_top) / feather, 0.0, 1.0)        # soft upper limit, never a hard cut line
+        band = (rows < y + radius).astype(np.float32)
+        allowed[:, max(0, x - radius):min(width, x + card_w + radius)] = 1.0
+        allowed *= ramp * band * (1.0 - card_alpha)
+        scaled_h = int(round(height * card_w / width))
+        self._geo = {"size": (width, height), "x": x, "y": y, "card_w": card_w, "card_alpha": card_alpha[..., None],
+                     "allowed": allowed, "image_y": y - int(round(self.lift * scaled_h))}
+        return self._geo
+
+    def frame(self, f: int, picture: np.ndarray) -> np.ndarray:
+        height, width = picture.shape[:2]
+        g = self._geometry(width, height)
+        page = np.empty(picture.shape, dtype=np.float32)
+        page[:] = self.background
+        page[: max(2, int(0.012 * height))] = self.accent
+        image_layer, _geometry = _place_scaled(picture, g["card_w"], width, height, g["x"], g["image_y"])
+        page = page * (1.0 - g["card_alpha"]) + image_layer * g["card_alpha"]
 
         matte = self.ctx.matte_at(f)
-        if matte is None:
-            return page
-        matte_layer, _ = _place_scaled(
-            np.asarray(matte, dtype=np.float32), card_w, width, height, x, image_y
-        )
-        allowed = np.zeros((height, width), dtype=np.float32)
-        spill_top = max(0, y - int(round(0.34 * height)))
-        allowed[spill_top:y, max(0, x - radius):min(width, x + card_w + radius)] = 1.0
-        alpha = np.clip(matte_layer * allowed, 0.0, 1.0)
-        return np.clip(page * (1.0 - alpha[..., None]) + image_layer * alpha[..., None], 0, 255).astype(np.uint8)
+        if matte is not None:
+            matte_layer, _ = _place_scaled(np.asarray(matte, dtype=np.float32), g["card_w"], width, height,
+                                           g["x"], g["image_y"])
+            alpha = np.clip(matte_layer * g["allowed"], 0.0, 1.0)[..., None]
+            page = page * (1.0 - alpha) + image_layer * alpha
+        return np.clip(page + 0.5, 0, 255).astype(np.uint8)
 
 
 def make_speaker_card(ctx: object, placement: dict) -> SpeakerCardRenderer:

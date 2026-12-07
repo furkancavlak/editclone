@@ -877,18 +877,13 @@ def _valid_pinned_file(path: Path, info: dict) -> bool:
 
 
 def _download_pinned(path: Path, info: dict) -> None:
+    """Download to a private temp name, publish only after exact byte length and SHA-256 match the manifest."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".part-%d" % os.getpid())
     temp.unlink(missing_ok=True)
-    digest = hashlib.sha256()
-    size = 0
     try:
-        with urllib.request.urlopen(info["url"], timeout=120) as source, temp.open("wb") as target:
-            while block := source.read(1 << 20):
-                target.write(block)
-                digest.update(block)
-                size += len(block)
-        if size != int(info["bytes"]) or digest.hexdigest() != info["sha256"]:
+        _fetch(info["url"], temp)   # urllib, curl when the Python lacks CA certificates
+        if not _valid_pinned_file(temp, info):
             raise StepError("downloaded matte model failed size/SHA-256 verification: %s" % path.name)
         os.replace(temp, path)
     finally:
@@ -903,10 +898,13 @@ def step_matte(cfg: dict, selection: str, extras: list[str]) -> None:
     wanted = ("modnet", "mediapipe") if selection == "auto" else (selection,)
     folder = home() / "models" / "matte"
     cfg.setdefault("env", {})[P.env("MATTE_MODELS")] = str(folder)
-    free = shutil.disk_usage(home()).free
+    folder.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(folder).free
     need = sum(int(models[name]["bytes"]) for name in wanted)
     if free < need + 50_000_000:
-        raise StepError("person-matting models need %.1f MB plus working room; only %.1f MB is free" % (need / 1e6, free / 1e6))
+        say("person matting skipped: the models need %.1f MB plus working room and only %.1f MB is free; "
+            "apply uses the plain-card fallback until `editclone setup --matte auto` runs again" % (need / 1e6, free / 1e6))
+        return
     for name in wanted:
         info = models[name]
         target = folder / info["file"]
@@ -914,7 +912,11 @@ def step_matte(cfg: dict, selection: str, extras: list[str]) -> None:
             say("person matting %s: present (%.1f MB)" % (name, target.stat().st_size / 1e6))
             continue
         say("downloading person matting %s (%.1f MB, SHA-256 pinned)" % (name, int(info["bytes"]) / 1e6))
-        _download_pinned(target, info)
+        try:
+            _download_pinned(target, info)
+        except (OSError, StepError) as exc:  # optional: a failed download never stops the rest of setup
+            say("person matting %s could not be downloaded (%s); apply falls back to the next backend or a plain card"
+                % (name, str(exc).splitlines()[0] if str(exc) else type(exc).__name__))
     shutil.copy2(ROOT / "models" / "MATTE_NOTICE.txt", folder / "NOTICE.txt")
     say("person matting NOTICE: %s" % (folder / "NOTICE.txt"))
 

@@ -1,8 +1,110 @@
 {
- "schema": "editmetry.effect/v1", "name": "glow-steps", "title": "Glow steps", "summary": "A neon ladder draws exactly the supplied steps and highlights them in order.",
- "class": "redrawable", "kind": "overlay", "duration_f": 90,
- "params": {"type": "object", "properties": {"title": {"type": "string"}, "steps": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"type": "string", "minLength": 1}}, "color": {"type": "string"}, "active": {"type": "integer", "minimum": -1}}, "required": ["steps"], "additionalProperties": false},
- "defaults": {"title": "A CLEAR PATH", "steps": ["START", "BUILD", "PROVE", "SHIP"], "color": "#ff294d", "active": -1},
- "designed_from": {"editor": "neutral-demo", "note": "Original dark dotted ladder composition inspired only by the supplied layout reference."},
- "match": {"rounds": 0, "left_over": "Motion was not observable in the still reference; highlight order is designed, not learned."}, "generalization": {"tests": [], "verdict": "this_clip_only"}, "status": "draft"
+ "schema": "editmetry.effect/v1",
+ "name": "glow-steps",
+ "title": "Glow steps",
+ "summary": "A neon ladder draws exactly the supplied steps; each rung lights on its spoken word (step_s) or in even order.",
+ "class": "redrawable",
+ "kind": "overlay",
+ "duration_f": 90,
+ "params": {
+  "type": "object",
+  "properties": {
+   "title": {
+    "type": "string"
+   },
+   "steps": {
+    "type": "array",
+    "minItems": 2,
+    "maxItems": 8,
+    "items": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "active": {
+    "type": "integer",
+    "minimum": -1
+   },
+   "title_em": {
+    "type": "string"
+   },
+   "step_s": {
+    "type": "array",
+    "items": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "description": "output second at which each step lights; use {\"$word\": i} so a rung lights on its spoken word"
+   },
+   "light_frames": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "box": {
+    "type": "array",
+    "minItems": 4,
+    "maxItems": 4,
+    "items": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "label_y": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "show_current": {
+    "type": "boolean"
+   },
+   "locale": {
+    "type": "string",
+    "description": "BCP 47 language for lower-casing the spoken step, e.g. tr (İ/I)"
+   }
+  },
+  "required": [
+   "steps"
+  ],
+  "additionalProperties": false
+ },
+ "defaults": {
+  "title": "A CLEAR PATH",
+  "steps": [
+   "START",
+   "BUILD",
+   "PROVE",
+   "SHIP"
+  ],
+  "color": "#ff294d",
+  "active": -1,
+  "title_em": "",
+  "light_frames": 5,
+  "box": [
+   0.22,
+   0.1,
+   0.78,
+   0.45
+  ],
+  "show_current": true,
+  "locale": "en"
+ },
+ "designed_from": {
+  "editor": "neutral-demo",
+  "note": "Original dark dotted ladder composition inspired only by the supplied layout reference."
+ },
+ "match": {
+  "rounds": 0,
+  "left_over": "Motion was not observable in the still reference; highlight order is designed, not learned."
+ },
+ "generalization": {
+  "tests": [],
+  "verdict": "this_clip_only"
+ },
+ "status": "draft"
 }

@@ -26,7 +26,7 @@ class HyperFramesOverlay:
         self.end_f = int(placement.get("until_f") or ctx.frames)
         self.params = deep_merge(defaults, placement.get("params", {}))
         apply_set(self.params, placement.get("set"))
-        self.params.update({"size": ctx.size, "fps": ctx.fps, "duration_f": self.end_f - self.start_f})
+        self.params.update({"size": ctx.size, "fps": ctx.fps, "start_f": self.start_f, "duration_f": self.end_f - self.start_f})
         self.files: list[Path] = []
 
     def _project(self, folder: Path) -> Path:

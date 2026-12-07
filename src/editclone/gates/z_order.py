@@ -18,7 +18,7 @@ def _measure(ev, index, c):
         front, back = (ev.layer(index, layer, f) for layer in (0, 1))
         # Translucent edges are deliberately outside the protected opaque interior.
         overlap = (front[..., 3] >= 248) & (back[..., 3] >= 248)
-        checked += 1
+        checked += 1  # frames outside allow_overlap whose isolated layers were read (no overlap is measured evidence)
         if not overlap.any():
             streak = 0
             continue
@@ -41,7 +41,7 @@ def _measure(ev, index, c):
         else:
             uncertain |= float((~correct).mean()) > .10
             streak = 0
-    if uncertain or (0 < checked < required):
+    if uncertain or checked < required:
         raise MissingEvidence("insufficient distinguishable settled pixels or frames")
     return dict(status=O.PASSED, checked_frames=checked, max_reverse_fraction=worst, limit=.10, confidence=.9)
 

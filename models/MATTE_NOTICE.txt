@@ -1,12 +1,15 @@
 Person-matting model notice
 
 MODNet code and official photographic portrait weights are licensed under Apache-2.0 by the MODNet authors.
-The downloaded ONNX file is a community conversion of that official checkpoint, using the upstream MODNet ONNX
-export path. Source: https://github.com/ZHKKKe/MODNet . Conversion file and digest are pinned in
-matte-manifest.json. No model weight is stored in this repository.
+The downloaded ONNX file is the Apache-2.0 ONNX export of that checkpoint published at
+https://huggingface.co/Xenova/modnet (model card licence: apache-2.0), pinned to one commit with its exact
+byte length and SHA-256 in matte-manifest.json. Upstream: https://github.com/ZHKKKe/MODNet
+(Copyright the MODNet authors, Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0).
+No model weight is stored in this repository; setup downloads it on the user's computer.
 
-MediaPipe Selfie Segmenter code and model are licensed under Apache-2.0 by Google LLC. Source and exact model
-digest are pinned in matte-manifest.json. No model weight is stored in this repository.
+MediaPipe Selfie Segmenter code and model are licensed under Apache-2.0 by Google LLC
+(https://github.com/google-ai-edge/mediapipe ; model card linked from the MediaPipe Image Segmenter guide).
+Source and exact model digest are pinned in matte-manifest.json. No model weight is stored in this repository.
 
 ONNX Runtime is used as an installed dependency under the MIT license. MediaPipe is used as an optional installed
 fallback dependency under the Apache-2.0 license.

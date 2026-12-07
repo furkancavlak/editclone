@@ -102,5 +102,11 @@ def test_speaker_card_draws_the_person_outside_only_above_the_card():
     with_matte = SpeakerCardRenderer(CardContext(matte), placement).frame(0, picture)
     plain = SpeakerCardRenderer(CardContext(None), placement).frame(0, picture)
     card_top = int(round(0.56 * 160))
+    renderer = SpeakerCardRenderer(CardContext(matte), placement)
+    renderer.frame(0, picture)
+    geo = renderer._geometry(90, 160)
+    inside = geo["card_alpha"][..., 0] >= 1.0
     assert np.count_nonzero(with_matte[:card_top] != plain[:card_top]) > 0
-    assert np.array_equal(with_matte[card_top:], plain[card_top:])
+    assert np.array_equal(with_matte[inside], plain[inside])          # nothing inside the card is painted twice
+    corner_rows = card_top + max(4, int(round(0.045 * int(round(0.87 * 90)))))
+    assert np.array_equal(with_matte[corner_rows:], plain[corner_rows:])  # below the top corners: plain card

@@ -44,6 +44,8 @@ class Evidence:
             raise MissingEvidence("plan, trace or encoded video digest mismatch")
         self.checks = doc["checks"]
         self.info = O.probe(video)["video"]
+        if not self.info or not self.info.get("frames"):
+            raise MissingEvidence("cannot count the encoded video's frames")
         self.samples = {(s["check"], s["layer"], s["f"]): s for s in doc["samples"]}
 
     def layer(self, i: int, layer: int, f: int) -> np.ndarray:
@@ -76,7 +78,11 @@ class Evidence:
                 if len(data) != size:
                     raise MissingEvidence(f"missing encoded frame {f}")
                 yield f, np.frombuffer(data, np.uint8).reshape(bottom-y, right-x, 3)
-            if p.wait(timeout=60):
+            try:
+                code = p.wait(timeout=60)
+            except subprocess.TimeoutExpired as err:
+                raise MissingEvidence("decoder did not finish") from err
+            if code:
                 raise MissingEvidence(p.stderr.read().decode("utf-8", "replace")[-400:])
         finally:
             p.kill()
@@ -102,10 +108,10 @@ def evaluate(name, video, apply_log, measure) -> dict:
                 continue
             try:
                 report = measure(ev, index, c)
-            except (OSError, ValueError) as err:
-                report = dict(status=O.SKIPPED, reason=str(err), confidence=0)
+            except Exception as err:  # one unmeasurable check is SKIPPED; it never hides another check's FAILED
+                report = dict(status=O.SKIPPED, reason=f"{type(err).__name__}: {err}", confidence=0)
             reports.append(dict(object=c["object"], placement=c["placement"], roi=c["roi"], **report))
-    except (OSError, ValueError, KeyError) as err:
+    except (OSError, ValueError, KeyError, TypeError) as err:
         return O.result(name, O.SKIPPED, str(err))
     if not reports:
         return O.result(name, O.SKIPPED, "no approved checks for this gate")

@@ -23,6 +23,7 @@ def test_graphic_effect_records_and_hyperframes_contract():
         html = (record / "recipe" / "index.html").read_text(encoding="utf-8")
         scene = (record / "recipe" / "scene.js").read_text(encoding="utf-8")
         assert "data-no-timeline" in html and "data-duration" in html
+        assert 'data-composition-id="main"' in html   # HyperFrames reports zero duration without a composition root
         assert "hf-seek" in scene
         assert all(token not in scene for token in ("requestAnimationFrame", "setTimeout", "setInterval", "Math.random"))
 
@@ -37,6 +38,7 @@ def test_recipe_project_is_byte_deterministic_and_parameters_drive_geometry(tmp_
     b = make(ctx, placement)
     assert (a.stage, a.start_f, a.end_f) == ("overlay", 5, 65)
     assert a.params["steps"] == ["ONE", "TWO", "THREE"] and a.params["duration_f"] == 60
+    assert a.params["start_f"] == 5   # word-timed rungs (step_s, output seconds) are placed relative to this
     one, two = a._project(tmp_path / "a"), b._project(tmp_path / "b")
     digest = lambda folder: hashlib.sha256(b"".join((folder / name).read_bytes() for name in ("index.html", "params.js", "scene.js"))).hexdigest()
     assert digest(one) == digest(two)

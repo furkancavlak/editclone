@@ -43,7 +43,9 @@ def requests(prep: dict, observations: list[dict], timeline: dict) -> list[dict]
         for side in ("engine_only","watchers_only"):
             for item in check[side]:
                 a, b = (item, item+1) if isinstance(item, int) else item
-                c = next(c for c in chunks if c["core_start_f"] <= a < c["core_end_f"])
+                c = next((c for c in chunks if c["core_start_f"] <= a < c["core_end_f"]), None)
+                if c is None:
+                    raise ValueError(f"crosscheck frame {a} lies outside every prepared chunk")
                 ids = [e["id"] for e in timeline["events"] if side == "watchers_only" and e["kind"] in kinds[kind]
                        and e["start_f"] < b and a < e["end_f"]]
                 add(c["id"], a, b, None, f"{kind} {side}", ids)
