@@ -45,7 +45,10 @@
     "reference_content": {},
     "assets": {},
     "checks": {},
-    "never": {}
+    "never": {},
+    "sound": {},
+    "look": {},
+    "footage_requirements": {}
    },
    "required": [
     "read_first",
@@ -104,6 +107,8 @@
     ]
    }
   },
+  "footage_warnings": {"type": "array", "items": {"type": "string"}},
+  "footage_measured": {"type": ["object", "null"]},
   "rules": {
    "type": "array",
    "items": {

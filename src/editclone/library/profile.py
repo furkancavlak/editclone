@@ -29,6 +29,7 @@ LEGACY = {
     "alphabet": "use_now_package",
     "never": "never",
 }
+OPTIONAL_FIELDS = ("sound", "look", "footage_requirements")   # passed through when the editor has them; never "missing"
 USED_OBJECTS = ("used-objects.json", "kullanilan-nesneler.json")   # canonical name first; the second is accepted as legacy
 _LIST_FIELDS = {"read_first", "thinking_order", "sentence_jobs", "surfaces", "alphabet", "reference_content", "checks", "never"}
 
@@ -149,8 +150,9 @@ def _effect_entry(library: Path, name: str, editor: str | None = None, shas: set
             "status": status, "verdict": verdict, "usable": why is None, "why_not": why}
 
 
-def planner_inputs(library: str | Path | None, editor: str) -> dict:
-    """Collect the taste of ONE editor for the apply planner (editmetry.planner-inputs/v1). Deterministic."""
+def planner_inputs(library: str | Path | None, editor: str, recording: str | Path | None = None) -> dict:
+    """Collect the taste of ONE editor for the apply planner (editmetry.planner-inputs/v1). Deterministic.
+    With *recording*, the raw recording is measured against the editor's footage_requirements (footage_warnings)."""
     lib = store.root(str(library) if library is not None else None)
     folder = editor_dir(lib, editor)
     record = _read(folder / "editor.json")
@@ -179,6 +181,18 @@ def planner_inputs(library: str | Path | None, editor: str) -> dict:
             profile[name], origin[name] = ["style.md", *prose], "every .md file of the record (legacy)"
             continue
         profile[name], origin[name] = ([] if name in _LIST_FIELDS else {}), "missing"
+
+    for name in OPTIONAL_FIELDS:
+        if isinstance(block.get(name), dict):
+            profile[name] = block[name]
+            origin[name] = "design.json planner." + name
+    warnings: list[str] = []
+    measured = None
+    if recording is not None:
+        from editclone.library import footage
+
+        measured = footage.measure(Path(recording))
+        warnings = footage.warnings(measured, profile.get("footage_requirements") or {}, profile.get("look") or {})
 
     rules = []
     effect_names: list[str] = []
@@ -221,6 +235,8 @@ def planner_inputs(library: str | Path | None, editor: str) -> dict:
         "overrides": "overrides.json" if (folder / "overrides.json").is_file() else None,
         "design": "design.json" if design else None,
         "used_objects": used_objects,
+        "footage_warnings": warnings,
+        "footage_measured": measured,
     }
 
 
@@ -231,6 +247,8 @@ def summary_lines(doc: dict) -> list[str]:
              f"  read first: {', '.join(doc['profile'].get('read_first') or []) or 'nothing'}"]
     for name in doc["legacy"]:
         lines.append(f"  legacy: {name} <- {doc['field_origin'][name]}")
+    for text in doc.get("footage_warnings", []):
+        lines.append(f"  footage: {text}")
     for name in doc["missing"]:
         lines.append(f"  missing: {name} (add design.json planner.{name}; the planner then reads it from the prose files)")
     return lines
@@ -241,8 +259,8 @@ def main(args: Any) -> int:
     import sys
 
     try:
-        doc = planner_inputs(getattr(args, "library", None), args.editor)
-    except ProfileError as exc:
+        doc = planner_inputs(getattr(args, "library", None), args.editor, getattr(args, "recording", None))
+    except (ProfileError, ValueError, OSError) as exc:
         print(f"editclone: {exc} / editör bulunamadı ya da okunamadı", file=sys.stderr)
         return 2
     text = json.dumps(doc, ensure_ascii=False, indent=1) + "\n"

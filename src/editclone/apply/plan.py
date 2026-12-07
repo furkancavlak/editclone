@@ -42,6 +42,8 @@ def load_plan(path: str | Path) -> dict[str, Any]:
     plan = copy.deepcopy(plan)
     plan["recording"]["path"] = resolve(plan["recording"]["path"])
     plan["recording"]["words"] = resolve(plan["recording"].get("words"))
+    for item in plan.get("sfx", []):
+        item["path"] = resolve(item["path"])
     for key in ("library", "overrides"):
         if plan.get(key):
             plan[key] = resolve(plan[key])
