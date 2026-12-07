@@ -27,14 +27,28 @@ from typing import Callable
 from . import common as O
 
 GATES = ["black_frozen", "loudness", "sync", "text"]
+VISUAL = ["pop_in", "z_order"]
 LABEL = {O.PASSED: "PASSED", O.FAILED: "FAILED", O.SKIPPED: "SKIPPED"}
 
 
 def run_all(video, *, lufs: float = -14.0, tolerance: float = 1.0, expected_s: float | None = None, ocr_frames: int = 8,
             min_height: float = 48, lang: str | None = None, skip: tuple | list = (), log: Callable[[str], None] = print,
-            min_text_px: float = 30, apply_log=None) -> list[dict]:
+            min_text_px: float = 30, apply_log=None, require_visual_checks: bool = False) -> list[dict]:
+    from .visual import read_log
+
+    visual = []
+    if require_visual_checks and apply_log is None:
+        apply_log = pathlib.Path(video).with_name("apply-log.json")
+    if apply_log or require_visual_checks:
+        try:
+            kinds = {c["kind"] for c in read_log(apply_log).get("visual_checks", [])}
+            visual = [name for name in VISUAL if name in kinds]
+            if require_visual_checks and not visual:
+                visual = VISUAL
+        except (OSError, ValueError, KeyError, TypeError):
+            visual = VISUAL
     results = []
-    for name in GATES:
+    for name in GATES + visual:
         if name in skip:
             results.append(O.result(name, O.SKIPPED, "SKIPPED: switched off with --skip"))
             log("GATE %-12s %-8s %s" % (name, "SKIPPED", results[-1]["summary"]))
@@ -70,13 +84,13 @@ def main(args) -> int:
         print("editclone: video not found: %s / video bulunamadı" % video, file=sys.stderr)
         return 2
     skip = [x for x in (args.skip or "").split(",") if x]
-    unknown = [x for x in skip if x not in GATES]
+    unknown = [x for x in skip if x not in GATES + VISUAL]
     if unknown:
-        print("editclone: unknown gate(s) in --skip: %s (known: %s) / bilinmeyen kapı" % (", ".join(unknown), ", ".join(GATES)), file=sys.stderr)
+        print("editclone: unknown gate(s) in --skip: %s (known: %s) / bilinmeyen kapı" % (", ".join(unknown), ", ".join(GATES + VISUAL)), file=sys.stderr)
         return 2
     results = run_all(video, lufs=args.lufs, tolerance=args.tolerance, expected_s=args.expected_seconds, ocr_frames=args.ocr_frames,
                       min_height=args.min_height, lang=args.lang, skip=skip, min_text_px=getattr(args, "min_text_px", 30),
-                      apply_log=getattr(args, "apply_log", None))
+                      apply_log=getattr(args, "apply_log", None), require_visual_checks=getattr(args, "require_visual_checks", False))
     v = verdict(results)
     failed = [r["name"] for r in results if r["status"] == O.FAILED]
     skipped = [r["name"] for r in results if r["status"] == O.SKIPPED]
@@ -91,6 +105,7 @@ def main(args) -> int:
     if failed:
         print("FAILED: %s" % ", ".join(failed))
     print("RESULT: %s" % v)
-    if v == "PASSED" or (v == "INCOMPLETE" and args.allow_skipped):
+    missing_visual = getattr(args, "require_visual_checks", False) and set(skipped).intersection(VISUAL)
+    if v == "PASSED" or (v == "INCOMPLETE" and args.allow_skipped and not missing_visual):
         return 0
     return 1

@@ -46,7 +46,9 @@
        "black_frozen",
        "loudness",
        "sync",
-       "text"
+       "text",
+       "pop_in",
+       "z_order"
       ]
      },
      "status": {

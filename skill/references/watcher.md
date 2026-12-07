@@ -13,6 +13,12 @@ You watch ONE chunk of a finished, edited video and write down every editing dec
 
 **Hard rule: you must LOOK.** Open every strip image of your chunk with your image-reading tool, in order. Pixel statistics, diff scripts or measurements may point you to a place, but they never replace looking at the strip; an observations file written without reading the strips is rejected.
 
+## Two-pass survey
+
+When `prepare.json.watch_mode` is `survey`, open every assigned picture and difference strip in order with the host image reader. Record the SHA-256 of the actual `watch-coverage.json` file as `coverage_sha256`. Use `closeups: [{start_f,end_f,roi,reason}]` for small captions, subtle shadows, hand/head overlap, a one-frame change, or expected movement you cannot see. Give the normalized ROI and describe what changed there, with confidence and uncertainty. The engine pads each requested window with neighbouring frames.
+
+After provisional collation the detail reviewer reads `detail-requests.json`. For each assigned request run `editclone frames WORK --range A-B` with its exact `--roi x,y,w,h` when supplied, at native resolution. Open **each** returned sheet with the image reader. Write `WORK/reviews/<id>.json`, for example `{"request":"<id>","status":"uncertain","finding":"The hand obscures the caption on frames 60 and 61."}`. For confirmed omissions or corrections a resolved review can include the full observations-format `event`. The host supplies successful image-tool responses for both passes as described in contract 17. A watcher's opened-file list cannot establish presentation.
+
 ## What to record (kinds)
 
 `cut`, `zoom`, `pan`, `shake`, `speed`, `text_in`, `text_out`, `caption_style`, `transition`, `layer`, `graphic`, `color`, `effect`, `other` (definitions: docs/contracts.md section 18).

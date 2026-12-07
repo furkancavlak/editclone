@@ -15,6 +15,10 @@ An EffectRenderer has:
     prepare() -> None                         render whatever is rendered once (layers), cached under ctx.layer_dir()
     frame(f, picture) -> picture              picture: H x W x 3 uint8 RGB; return the new picture for output frame f
 
+Optional visual-check interface: object_layer(f, name) returns an isolated H x W x 4 straight uint8 RGBA layer
+in this stage's output coordinates, or None for unavailable evidence. A later source, transform or transition
+can map it to its own output with transform_layer(f, rgba); omitting this hook invalidates the earlier sample.
+
 Per output frame the composer starts from the recording frame and calls every active renderer, stage by stage in
 the order of STAGES (and in plan order inside a stage). So captions (overlay) are burnt in before transforms and
 move with the picture; transitions see the finished picture.

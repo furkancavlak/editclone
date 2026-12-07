@@ -4,6 +4,15 @@
  "type": "object",
  "properties": {
   "schema": {"const": "editmetry.learned-timeline/v1"},
+  "survey_review": {
+   "type": "object", "required": ["coverage_sha256", "prepared_frames", "presented_frames", "decisions"],
+   "properties": {
+    "coverage_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "prepared_frames": {"type": "integer", "minimum": 1}, "presented_frames": {"type": "integer", "minimum": 1},
+    "decisions": {"type": "array", "items": {"type": "object", "required": ["id", "chunk", "start_f", "end_f", "status", "finding"],
+                 "properties": {"status": {"enum": ["resolved", "uncertain", "rejected"]}, "finding": {"type":"string","minLength":1}}}}
+   }, "additionalProperties": false
+  },
   "source": {
    "type": "object",
    "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "fps": {"type": "number", "exclusiveMinimum": 0}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}, "frames": {"type": "integer", "minimum": 1}, "duration_s": {"type": "number", "exclusiveMinimum": 0}},

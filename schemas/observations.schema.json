@@ -6,6 +6,14 @@
   "schema": {"const": "editmetry.observations/v1"},
   "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
   "chunk": {"type": "string", "pattern": "^c[0-9]+$"},
+  "coverage_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "closeups": {"type": "array", "items": {
+   "type": "object", "required": ["start_f", "end_f", "reason", "roi"], "additionalProperties": false,
+   "properties": {
+    "start_f": {"type": "integer", "minimum": 0}, "end_f": {"type": "integer", "minimum": 1},
+    "roi": {"$ref": "#/$defs/box"}, "reason": {"type": "string", "minLength": 1}
+   }
+  }},
   "start_f": {"type": "integer", "minimum": 0},
   "end_f": {"type": "integer", "minimum": 1},
   "observer": {

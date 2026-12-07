@@ -6,13 +6,16 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 import cv2
 import numpy as np
 
-from editclone import proc, schema
+from editclone import cache, proc, schema
 from editclone.learn import tiles
 
 
@@ -40,7 +43,7 @@ def _read_frame(stream: Any, size: int) -> bytes:
     return b"".join(chunks)
 
 
-def _decode_range(video: Path, source: dict[str, Any], start_f: int, end_f: int) -> list[np.ndarray]:
+def _decode_range(video: Path, source: dict[str, Any], start_f: int, end_f: int) -> Iterator[np.ndarray]:
     width, height = int(source["width"]), int(source["height"])
     frame_bytes = width * height * 3
     fps = float(source["fps"])
@@ -57,8 +60,8 @@ def _decode_range(video: Path, source: dict[str, Any], start_f: int, end_f: int)
         "0:v:0",
         "-vf",
         select,
-        "-vsync",
-        "0",
+        "-fps_mode:v",
+        "passthrough",
         "-an",
         "-sn",
         "-dn",
@@ -72,7 +75,7 @@ def _decode_range(video: Path, source: dict[str, Any], start_f: int, end_f: int)
     ]
     process = proc.popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert process.stdout is not None and process.stderr is not None
-    found: list[np.ndarray] = []
+    count = 0
     try:
         while True:
             raw = _read_frame(process.stdout, frame_bytes)
@@ -80,19 +83,27 @@ def _decode_range(video: Path, source: dict[str, Any], start_f: int, end_f: int)
                 break
             if len(raw) != frame_bytes:
                 raise ValueError(f"decoded partial frame: {len(raw)} of {frame_bytes} bytes")
-            found.append(np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3).copy())
+            yield np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3)
+            count += 1
         stderr = process.stderr.read().decode("utf-8", "replace")
         returncode = process.wait(timeout=300)
     except BaseException:
         process.kill()
         process.wait()
         raise
+    finally:
+        process.stdout.close()
+        process.stderr.close()
     if returncode:
         raise proc.ProcError(command, returncode, " | ".join(stderr.strip().splitlines()[-6:]))
     expected = end_f - start_f
-    if len(found) != expected:
-        raise ValueError(f"decoded frame count differs from requested range: {len(found)} != {expected}")
-    return found
+    if count != expected:
+        raise ValueError(f"decoded frame count differs from requested range: {count} != {expected}")
+
+
+def sheet_base(source: dict, start: int, end: int, roi: tuple | None, width: int | None) -> str:
+    key = cache.key(source["sha256"], start, end, roi, width)
+    return f"f{start:06d}-{end - 1:06d}-{key}"
 
 
 def frames(
@@ -101,6 +112,8 @@ def frames(
     end_f: int,
     roi: tuple[float, float, float, float] | None = None,
     width: int | None = None,
+    *,
+    verify_only: bool = False,
 ) -> list[Path]:
     """Write labelled frames ``start_f..end_f-1`` and return their sheet paths."""
     work_dir = Path(work_dir)
@@ -114,6 +127,8 @@ def frames(
     video = Path(str(source["path"]))
     if not video.is_file():
         raise ValueError(f"source video does not exist: {video}")
+    if document.get("watch_mode") == "survey" and cache.file_sha256(video) != source["sha256"]:
+        raise ValueError("source video changed since prepare")
 
     x0, y0, x1, y1 = tiles.crop_box(int(source["width"]), int(source["height"]), roi)
     crop_w, crop_h = x1 - x0, y1 - y0
@@ -127,8 +142,9 @@ def frames(
     numbers: list[int] = []
     output: list[Path] = []
     zoom_dir = work_dir / "zoom"
-    zoom_dir.mkdir(parents=True, exist_ok=True)
-    base = f"f{start_f:06d}-{end_f - 1:06d}"
+    if not verify_only:
+        zoom_dir.mkdir(parents=True, exist_ok=True)
+    base = sheet_base(source, start_f, end_f, roi, width)
 
     def flush() -> None:
         if not pictures:
@@ -145,23 +161,40 @@ def frames(
         ok, encoded = cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 95])
         if not ok:
             raise ValueError(f"could not encode JPEG: {path}")
-        path.write_bytes(encoded.tobytes())
+        if verify_only:
+            if path.read_bytes() != encoded.tobytes():
+                raise ValueError(f"close-up does not match source frames: {path.name}")
+        else:
+            _publish(path, encoded)
         output.append(path)
         pictures.clear()
         numbers.clear()
 
-    for frame_number, frame in enumerate(decoded, start_f):
-        crop = frame[y0:y1, x0:x1]
-        if tile_w != crop_w:
-            crop = cv2.resize(crop, (tile_w, tile_h), interpolation=cv2.INTER_LANCZOS4)
-        else:
-            crop = crop.copy()
-        pictures.append(crop)
-        numbers.append(frame_number)
-        if len(pictures) == capacity:
-            flush()
+    with closing(decoded):
+        for frame_number, frame in enumerate(decoded, start_f):
+            crop = frame[y0:y1, x0:x1]
+            if tile_w != crop_w:
+                crop = cv2.resize(crop, (tile_w, tile_h), interpolation=cv2.INTER_LANCZOS4)
+            else:
+                crop = crop.copy()
+            pictures.append(crop)
+            numbers.append(frame_number)
+            if len(pictures) == capacity:
+                flush()
     flush()
     return output
+
+
+def _publish(path: Path, encoded: np.ndarray) -> None:
+    # Publish complete JPEGs even if another watcher requests this exact sheet concurrently.
+    temp = NamedTemporaryFile(dir=path.parent, delete=False)
+    temp_path = Path(temp.name)
+    try:
+        with temp:
+            temp.write(encoded.tobytes())
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def _parse_range(value: str) -> tuple[int, int]:

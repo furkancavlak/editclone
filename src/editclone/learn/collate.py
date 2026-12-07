@@ -9,7 +9,8 @@ from typing import Any, Callable
 
 from editclone.schema import errors as schema_errors
 
-from .verify import verify
+from .verify import _observations_context, verify
+from . import coverage, detail
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -138,9 +139,7 @@ def _crosscheck(measure: dict[str, Any], events: list[dict[str, Any]]) -> dict[s
     }
 
 
-def collate(work_dir: str | Path, out: str | Path | None = None) -> Path:
-    """Write a deterministic learned timeline for *work_dir* and return its path."""
-    work = Path(work_dir)
+def _inputs(work: Path) -> tuple[dict, dict, list, dict]:
     prepare = _read_json(work / "prepare.json")
     if prepare.get("schema") != "editmetry.prepare/v1":
         raise ValueError("prepare.json: unexpected schema")
@@ -148,6 +147,8 @@ def collate(work_dir: str | Path, out: str | Path | None = None) -> Path:
     if not isinstance(chunk_list, list):
         raise ValueError("prepare.json: chunks must be a list")
     chunks = {item["id"]: item for item in chunk_list if isinstance(item, dict) and isinstance(item.get("id"), str)}
+    if len(chunks) != len(chunk_list):
+        raise ValueError("prepare.json: chunk ids must be unique")
     missing = [chunk_id for chunk_id in chunks if not (work / "observations" / f"{chunk_id}.json").is_file()]
     if missing:
         raise ValueError(f"missing observation chunk(s): {', '.join(missing)}")
@@ -157,7 +158,10 @@ def collate(work_dir: str | Path, out: str | Path | None = None) -> Path:
         problems = verify(path, work)
         if problems:
             raise ValueError(f"{chunk_id}: {problems[0]}")
-        observations.append(_read_json(path))
+        observation = _read_json(path)
+        if observation["chunk"] != chunk_id:
+            raise ValueError(f"{path.name}: expected observations for {chunk_id}")
+        observations.append(observation)
     measure = _read_json(work / "measure" / "measure.json")
     measure_problems = schema_errors(measure, "measure")
     if measure_problems:
@@ -173,10 +177,80 @@ def collate(work_dir: str | Path, out: str | Path | None = None) -> Path:
         "events": events,
         "crosscheck": _crosscheck(measure, events),
     }
+    return prepare, measure, observations, timeline
+
+
+def _survey(work: Path, prep: dict, measure: dict, observations: list, timeline: dict,
+            final: bool, only_chunk: str | None) -> tuple[dict, list]:
+    if prep.get("watch_mode") != "survey":
+        raise ValueError("coverage requires prepare --watch-mode survey")
+    if measure["source"] != prep["source"]:
+        raise ValueError("measure source differs from prepare source")
+    pending = detail.requests(prep, observations, timeline)
+    if not final:
+        return timeline, pending
+    audit = coverage.Audit(work, prep)
+    for obs in observations:
+        if only_chunk is None or only_chunk == obs["chunk"]:
+            audit.survey(obs)
+    decisions = []
+    excluded = set()
+    additions = []
+    dispositions = {}
+    for request in pending:
+        if only_chunk and request["chunk"] != only_chunk:
+            continue
+        result = audit.detail(request)
+        for event_id in request["event_ids"]:
+            status = dispositions.setdefault(event_id, result["status"])
+            if status != result["status"]:
+                raise ValueError(f"conflicting detail decisions for provisional event {event_id}")
+        decisions.append(dict(**request, status=result["status"], finding=result["finding"]))
+        replacement = result.get("event")
+        if replacement is not None:
+            if result["status"] != "resolved" or not isinstance(replacement, dict):
+                raise ValueError("only a resolved review can supply an event")
+            chunk_id = request["chunk"]
+            obs = next(obs for obs in observations if obs["chunk"] == chunk_id)
+            checked = dict(obs, events=[replacement])
+            errors = schema_errors(checked, "observations") or _observations_context(checked, work/"prepare.json", work)
+            if errors or not (replacement["start_f"] < request["end_f"] and replacement["end_f"] > request["start_f"]):
+                raise ValueError(f"invalid reviewed event: {errors or 'outside review window'}")
+            additions.append(dict(replacement, chunks=[chunk_id]))
+        if result["status"] != "resolved" or replacement is not None:
+            excluded.update(request["event_ids"])
+    kept = [e for e in timeline["events"] if e["id"] not in excluded]
+    for event in additions:
+        if not any(all(old[k] == event[k] for k in ("kind", "start_f", "end_f", "what")) for old in kept):
+            kept.append(event)
+    kept.sort(key=lambda e: (e["start_f"], e["kind"]))
+    timeline["events"] = [dict(e, id=f"e{i:04d}") for i,e in enumerate(kept, 1)]
+    timeline["crosscheck"] = _crosscheck(measure, timeline["events"])
+    timeline["survey_review"] = dict(coverage_sha256=audit.key, prepared_frames=audit.frames,
+                                     presented_frames=audit.frames if only_chunk is None else
+                                     next(c["end_f"]-c["start_f"] for c in prep["chunks"] if c["id"] == only_chunk),
+                                     decisions=decisions)
+    return timeline, pending
+
+
+def survey_timeline(work: Path, *, final: bool, only_chunk: str | None = None) -> tuple[dict, list]:
+    return _survey(work, *_inputs(work), final, only_chunk)
+
+
+def collate(work_dir: str | Path, out: str | Path | None = None, *, require_coverage: bool = False) -> Path:
+    """In survey mode write the provisional queue, or finalize with audited responses."""
+    work = Path(work_dir)
+    prep, measure, observations, timeline = _inputs(work)
+    filename = "learned-timeline.json"
+    if prep.get("watch_mode") == "survey" or require_coverage:
+        timeline, pending = _survey(work, prep, measure, observations, timeline, require_coverage, None)
+        if not require_coverage:
+            filename = "learned-timeline.provisional.json"
+            (work/"detail-requests.json").write_text(json.dumps(pending, ensure_ascii=False, indent=1), encoding="utf-8")
     problems = schema_errors(timeline, "learned-timeline")
     if problems:
         raise ValueError(f"learned-timeline.json: {problems[0]}")
-    output = Path(out) if out is not None else work / "learned-timeline.json"
+    output = Path(out) if out is not None else work / filename
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(timeline, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return output
@@ -189,8 +263,9 @@ def main(args: Any) -> int:
         print(f"editclone: work folder does not exist: {work} / çalışma klasörü yok: {work}", file=sys.stderr)
         return 2
     try:
-        collate(work, getattr(args, "out", None))
+        output = collate(work, getattr(args, "out", None), require_coverage=getattr(args, "require_coverage", False))
     except (OSError, KeyError, TypeError, json.JSONDecodeError, ValueError) as exc:
         print(f"editclone: collate failed: {exc} / birleştirme başarısız: {exc}", file=sys.stderr)
         return 1
+    print(output)
     return 0

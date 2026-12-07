@@ -87,6 +87,10 @@ Then watch `OUT/final.mp4` frame by frame (`editclone prepare` strips or extract
 
 Any "no" (or "yes" to a, b, the second part of c) -> fix, render, check again. Only scene CONTENT is judged; the alphabet stays identical on purpose. When it passes, append one entry to the editor's `used-objects.json`: `{"video": ..., "date": "YYYY-MM-DD", "object": ..., "scenes": [...]}`, then show the owner.
 
+## Approved object visibility
+
+For an entrance or layer priority named in the approved scene plan, write the corresponding `visual_checks` entry (contract 26). Choose the output ROI, the actual window and the intended motion or front/back order from that plan. Run `editclone gates OUT/final.mp4 --apply-log OUT/apply-log.json --require-visual-checks` when these checks are required. Inspect the reported first failing frame and crop. Report an unavailable object trace or ambiguous pixels as incomplete.
+
 ## Reply
 
 After step 3: the owner summary and the path of `scene-plan.md`. After step 5: the answers (a)-(d), the gate lines, the output path, each placement with its rule and words, and what differs from the approved plan and why.

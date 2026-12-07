@@ -43,11 +43,37 @@
    "properties": {"draft": {"type": "boolean"}, "this_clip_only": {"type": "boolean"}},
    "additionalProperties": false
   },
-  "placements": {"type": "array", "items": {"$ref": "#/$defs/placement"}}
+  "placements": {"type": "array", "items": {"$ref": "#/$defs/placement"}},
+  "visual_checks": {"type": "array", "items": {"$ref": "#/$defs/visual_check"}}
  },
  "required": ["schema", "recording", "output", "keep", "placements"],
  "additionalProperties": false,
  "$defs": {
+  "visual_check": {
+   "type": "object",
+   "required": ["kind", "placement", "object", "start_f", "end_f", "roi"],
+   "properties": {
+    "kind": {"enum": ["pop_in", "z_order"]},
+    "placement": {"type": "string", "minLength": 1},
+    "object": {"type": "string", "minLength": 1},
+    "start_f": {"type": "integer", "minimum": 0},
+    "end_f": {"type": "integer", "minimum": 1},
+    "roi": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "entry": {"enum": ["slide", "fade", "hard", "flash"]},
+    "direction": {"enum": ["left", "right", "up", "down"]},
+    "travel": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "behind": {"type": "string", "minLength": 1},
+    "behind_placement": {"type": "string", "minLength": 1},
+    "allow_overlap": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}}}
+   },
+   "oneOf": [
+    {"properties": {"kind": {"const": "pop_in"}}, "required": ["entry"]},
+    {"properties": {"kind": {"const": "z_order"}}, "required": ["behind"]}
+   ],
+   "if": {"required": ["entry"], "properties": {"entry": {"const": "slide"}}},
+   "then": {"required": ["direction", "travel"]},
+   "additionalProperties": false
+  },
   "word_ref": {
    "type": "object",
    "properties": {

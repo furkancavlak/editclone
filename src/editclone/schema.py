@@ -31,6 +31,8 @@ NAMES = (
     "apply-plan",
     "voice-keep",
     "gates-report",
+    "object-trace",
+    "watch-coverage",
     "design",
     "used-objects",
     "planner-inputs",
