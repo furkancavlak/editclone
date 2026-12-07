@@ -168,3 +168,78 @@ def test_speaker_card_running_off_the_bottom_has_no_bottom_corners():
     out = renderer.frame(0, picture)
     assert (out[199, 7] == 40).all() and (out[199, 93] == 40).all()       # square, card runs off the frame
     assert not (out[146, 7] == 40).all()                                   # the top corners stay rounded
+
+
+def _small_person_scene():
+    # 180x320 frame: a close-up "person" (red head + body) filling the middle of a blue room.
+    picture = np.zeros((320, 180, 3), dtype=np.uint8)
+    picture[:] = [15, 35, 65]
+    picture[40:320, 50:130] = [240, 30, 20]
+    matte = np.zeros((320, 180), dtype=np.float32)
+    matte[40:320, 50:130] = 1.0
+    params = {"card_norm": [0.25, 0.66, 0.50, 0.40], "person_scale": 0.5, "zoom": 1.0, "lift": 0.245,
+              "radius_frac": 0.035, "accent_bar": False, "background": [225, 225, 223]}
+    return picture, matte, params
+
+
+def test_speaker_card_person_scale_draws_the_person_smaller_over_the_room_without_the_person():
+    picture, matte, params = _small_person_scene()
+    renderer = SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "until_f": 2, "params": params})
+    out = renderer.frame(0, picture)
+    red = (out[..., 0] > 200) & (out[..., 1] < 80)
+    cols = np.nonzero(red.any(axis=0))[0]
+    rows = np.nonzero(red.any(axis=1))[0]
+    # person 0.5 x the frame: 80 px wide -> 40 px, centred on the card (card x 45..135, centre 90)
+    assert abs((cols.max() - cols.min() + 1) - 40) <= 2
+    assert abs((cols.min() + cols.max()) / 2 - 90) <= 1.5
+    # head top = card top - (lift - head_top_frac) x person height = 211 - (0.245 - 0.125) x 160 ~ 192 (0.06 H above)
+    card_top = int(round(0.66 * 320))
+    assert abs(rows.min() - (card_top - 0.06 * 320)) <= 2
+    # the card beside the person shows the room, and the room has no person in it (no red outside the person)
+    geo = renderer._geometry(180, 320)
+    inside = geo["card_alpha"][..., 0] >= 1.0
+    room_px = inside & ~red
+    assert room_px.sum() > 0
+    assert np.abs(out[room_px].astype(int) - [15, 35, 65]).max() < 40
+    # nothing of the person outside the card except above its top edge
+    assert not red[card_top + 8:, :45].any() and not red[card_top + 8:, 136:].any()
+
+
+def test_speaker_card_person_scale_room_recording_shows_the_recording_in_the_card():
+    picture, matte, params = _small_person_scene()
+    out = SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "params": {**params, "room": "recording",
+                                                                             "zoom": 1.5}}).frame(0, picture)
+    red = (out[..., 0] > 200) & (out[..., 1] < 80)
+    cols = np.nonzero(red.any(axis=0))[0]
+    assert cols.max() - cols.min() + 1 >= 58    # the 1.5x recording's own person (60 px) shows behind the 40 px cut-out
+
+
+def test_speaker_card_person_scale_one_is_the_old_behaviour_and_bad_values_raise():
+    import pytest
+
+    picture, matte, params = _small_person_scene()
+    base = {k: v for k, v in params.items() if k not in ("person_scale",)}
+    old = SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "params": base}).frame(0, picture)
+    one = SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "params": {**base, "person_scale": 1.0}}).frame(0, picture)
+    assert np.array_equal(old, one)
+    for bad in ({"person_scale": 0}, {"person_scale": 1.2}, {"person_scale": 0.5, "room": "wall"}):
+        with pytest.raises(ValueError):
+            SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "params": {**base, **bad}})
+
+
+def test_speaker_card_person_scale_without_matte_keeps_the_recording_inside_the_card():
+    picture, _matte, params = _small_person_scene()
+    renderer = SpeakerCardRenderer(CardContext(None), {"at_f": 0, "params": params})
+    out = renderer.frame(0, picture)
+    card_top = int(round(0.66 * 320))
+    assert (out[:card_top - 1] == out[0, 0]).all() or not ((out[:card_top - 1, :, 0] > 200)
+                                                          & (out[:card_top - 1, :, 1] < 80)).any()
+    assert ((out[card_top + 5:, :, 0] > 200) & (out[card_top + 5:, :, 1] < 80)).any()
+
+
+def test_speaker_card_room_plate_is_steady_across_frames():
+    picture, matte, params = _small_person_scene()
+    renderer = SpeakerCardRenderer(CardContext(matte), {"at_f": 0, "params": params})
+    a = renderer.frame(0, picture)
+    b = renderer.frame(1, picture)
+    assert np.abs(a.astype(int) - b.astype(int)).max() <= 2

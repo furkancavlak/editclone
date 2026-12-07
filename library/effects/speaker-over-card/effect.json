@@ -2,7 +2,7 @@
  "schema": "editmetry.effect/v1",
  "name": "speaker-over-card",
  "title": "Speaker over card",
- "summary": "A single speaker sits in a rounded card on the page; the soft person matte is drawn outside the card wherever the person leaves it: head/cap over the top edge and raised hands or arms past the side edges.",
+ "summary": "A single speaker sits in a rounded card on the page; the soft person matte is drawn outside the card wherever the person leaves it: head/cap over the top edge and raised hands or arms past the side edges; person_scale below 1 draws the matted person smaller than a close-up recording allows, over the room with the person removed.",
  "class": "partial",
  "kind": "composite",
  "duration_f": 150,
@@ -93,6 +93,19 @@
     },
     "uniqueItems": true,
     "description": "card edges the matted person may cross (never the bottom)"
+   },
+   "person_scale": {
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "maximum": 1,
+    "description": "person size as a fraction of the frame (matted recording drawn at this scale, centred on the card, top at card top - lift x its height); 1 = person glued to the recording behind the card; below 1 the card shows `room`"
+   },
+   "room": {
+    "enum": [
+     "inpaint",
+     "recording"
+    ],
+    "description": "card background when person_scale < 1: the room with the person inpainted out (low-res, blurred) or the recording itself"
    }
   },
   "additionalProperties": false
