@@ -138,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--library", default=None, metavar="PATH", help="library folder (default: EDITCLONE_LIBRARY or ~/editclone-library)")
     s.add_argument("--out", default=None, metavar="FILE", help="write editmetry.planner-inputs/v1 here (e.g. REC/planner-inputs.json)")
     s.add_argument("--json", action="store_true", help="print the document instead of the summary")
+    s.add_argument("--recording", default=None, metavar="FILE", help="raw recording: measure its light and camera motion against the editor's footage_requirements (footage_warnings)")
 
     s = sub.add_parser("sbs", help="two videos side by side with labels and frame numbers (optional difference panel)")
     s.add_argument("a", help="left video (e.g. the reference)")

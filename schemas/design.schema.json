@@ -68,7 +68,59 @@
      "type": "object"
     },
     "budget": {
-     "type": "object"
+     "type": "object",
+     "properties": {
+      "events_per_s": {
+       "type": "object",
+       "properties": {
+        "hook": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}},
+        "body": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}}
+       },
+       "additionalProperties": false
+      },
+      "hook_events_first_3s": {"type": "integer", "minimum": 0}
+     }
+    },
+    "sound": {
+     "type": "object",
+     "description": "measured sound of the editor: sound effects per 10 s, the share of them on joins (cuts and effect starts), music bed, named events",
+     "properties": {
+      "sfx_per_10s": {"type": "number", "minimum": 0},
+      "sfx_on_join_share": {"type": "number", "minimum": 0, "maximum": 1},
+      "music_bed": {
+       "type": "object",
+       "properties": {"present": {"type": "boolean"}, "lufs_below_voice": {"type": "number"}},
+       "required": ["present"], "additionalProperties": false
+      },
+      "events": {
+       "type": "array",
+       "items": {"type": "object", "properties": {"on": {"type": "string", "minLength": 1}, "sfx": {"type": "string", "minLength": 1}},
+                 "required": ["on", "sfx"], "additionalProperties": false}
+      }
+     },
+     "additionalProperties": false
+    },
+    "look": {
+     "type": "object",
+     "description": "measured look of the editor's finished videos (mean luma 0..255, mean saturation 0..1)",
+     "properties": {
+      "luma_mean": {"type": "number", "minimum": 0, "maximum": 255},
+      "saturation_mean": {"type": "number", "minimum": 0},
+      "white_point": {"type": "string"},
+      "notes": {"type": "string"}
+     },
+     "required": ["luma_mean", "saturation_mean"], "additionalProperties": false
+    },
+    "footage_requirements": {
+     "type": "object",
+     "description": "what this editor's language needs from the raw recording; editclone brief --recording checks the measurable ones",
+     "properties": {
+      "framing": {"type": "string"},
+      "headroom_min_h": {"type": "number", "minimum": 0, "maximum": 1},
+      "camera_motion": {"type": "string"},
+      "light": {"type": "string"}
+     },
+     "additionalProperties": false
     },
     "alphabet": {
      "type": "array",
