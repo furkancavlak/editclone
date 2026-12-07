@@ -114,7 +114,21 @@ def used_objects_file(folder: Path) -> Path | None:
     return None
 
 
-def _effect_entry(library: Path, name: str) -> dict:
+def _belongs_to(doc: dict, editor: str, shas: set[str]) -> bool:
+    """True when the effect was learned from, designed for, or checked against THIS editor's own videos."""
+    learned = doc.get("learned_from") if isinstance(doc.get("learned_from"), dict) else {}
+    if learned.get("sha256") in shas:
+        return True
+    designed = doc.get("designed_from") if isinstance(doc.get("designed_from"), dict) else {}
+    if designed.get("editor") == editor:
+        return True
+    for item in doc.get("checked_against") or []:
+        if isinstance(item, dict) and item.get("editor") == editor and item.get("sha256") in shas:
+            return True
+    return False
+
+
+def _effect_entry(library: Path, name: str, editor: str | None = None, shas: set[str] | None = None) -> dict:
     record = Path(library) / "effects" / name / "effect.json"
     if not record.is_file():
         return {"name": name, "in_library": False, "usable": False, "why_not": "not on the Effects shelf"}
@@ -128,6 +142,9 @@ def _effect_entry(library: Path, name: str) -> dict:
         why = "draft: only with allow.draft"
     elif verdict == "this_clip_only":
         why = "this_clip_only: only with allow.this_clip_only"
+    if editor is not None and not _belongs_to(doc, editor, shas or set()):
+        why = ("not this editor's move: learned from another editor or a neutral demo; build it from this editor's "
+               "videos (effect builder) or compare it with them and add checked_against")
     return {"name": name, "in_library": True, "title": doc.get("title"), "kind": doc.get("kind"), "class": doc.get("class"),
             "status": status, "verdict": verdict, "usable": why is None, "why_not": why}
 
@@ -177,7 +194,9 @@ def planner_inputs(library: str | Path | None, editor: str) -> dict:
     for letter in profile.get("alphabet") or []:
         if isinstance(letter, str) and (lib / "effects" / letter / "effect.json").is_file():
             effect_names.append(letter)
-    effects = [_effect_entry(lib, name) for name in sorted(set(effect_names))]
+    shas = {src.get("sha256") for src in record.get("sources", []) if isinstance(src, dict) and src.get("sha256")}
+    own_name = record.get("name", editor)
+    effects = [_effect_entry(lib, name, own_name, shas) for name in sorted(set(effect_names))]
 
     used_path = used_objects_file(folder)
     used = _read(used_path) if used_path else {}

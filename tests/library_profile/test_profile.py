@@ -109,3 +109,23 @@ def test_planner_inputs_match_their_schema_and_library_check_reads_the_profile(t
     doc["planner"]["surfaces"] = [{"use_for": ["statement"]}]
     design.write_text(json.dumps(doc), encoding="utf-8")
     assert any(line.startswith(f"editors/{OPPOSITE}: design.json.planner.surfaces[0]") for line in check_library(library))
+
+
+def test_an_effect_from_another_editor_is_not_usable(tmp_path: Path):
+    """A recipe learned elsewhere never enters an editor's plan unless it was checked against that editor's videos."""
+    library = tmp_path / "lib"
+    shutil.copytree(FIXTURE, library)
+    record = library / "effects" / "mono-grade" / "effect.json"
+    doc = json.loads(record.read_text(encoding="utf-8"))
+    doc.pop("learned_from", None)
+    doc["designed_from"] = {"editor": "neutral-demo", "note": "drawn for a demo, never seen in this editor"}
+    record.write_text(json.dumps(doc), encoding="utf-8")
+    entry = profile.planner_inputs(library, OPPOSITE)["effects"][0]
+    assert entry["usable"] is False and "not this editor's move" in entry["why_not"]
+
+    sha = json.loads((library / "editors" / OPPOSITE / "editor.json").read_text(encoding="utf-8"))["sources"][0]["sha256"]
+    doc["checked_against"] = [{"editor": OPPOSITE, "sha256": sha, "start_f": 0, "end_f": 10}]
+    record.write_text(json.dumps(doc), encoding="utf-8")
+    entry = profile.planner_inputs(library, OPPOSITE)["effects"][0]
+    assert "not this editor's move" not in str(entry["why_not"])  # only its own draft status is left
+    assert not [p for p in check_library(library) if "checked_against" in p]
