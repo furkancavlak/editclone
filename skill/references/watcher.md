@@ -30,6 +30,11 @@ Look especially for:
 - Graphics, emojis, arrows, stickers, B-roll / picture-in-picture, screenshots.
 - Colour changes, flashes, vignette, blur, transitions between shots.
 - Anything moving that is added in edit (not the camera's own footage).
+- **What moves at the same time.** At every busy moment ask: how many things move at once (a graphic entering, a flash, an angle change, a push starting, hearts flying)? Record EACH as its own event with its own frames, even when they share frames; then add one `notes` line `stack: f A-B = <event list>`. "One move after another" and "four moves in 0.6 s" are different styles; the timeline must show which one this editor does.
+- **Life of every graphic.** While a graphic is on screen, does it keep moving (grows with a push, bobs, drifts, rotates, its picture plays, a counter keeps rolling, hearts keep spawning)? Does it take part in the transition (smears with a whip, flashes with the cut, scales with the punch)? Record that motion as events; a graphic that "just sits there" is a claim you must check on its first and last frames.
+- **Slow scale change across a shot.** Compare the first and last frame of every shot: if the picture is bigger or moved, there is a continuous push/drift; record it as a `zoom` event over the whole shot with both scales.
+- **Light and colour.** Note when brightness, colour temperature or contrast changes inside a shot (sunset ramp, relight, strobe, selective colour) and how bright the picture is overall (high-key, dark, neutral).
+- **Sound hits.** `measure.json` lists sound hits; for every flash, whip, pop, graphic entry or logo strobe, check whether a hit lands within ±3 frames and tie it (`tied_to` sfx). You cannot hear, but you can match.
 
 ## Rules
 
