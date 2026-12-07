@@ -6,10 +6,109 @@
  "class": "partial",
  "kind": "composite",
  "duration_f": 150,
- "params": {"type": "object", "properties": {"card_norm": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}, "background": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 255}}, "accent": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 255}}, "lift": {"type": "number", "minimum": 0, "maximum": 1}}, "additionalProperties": false},
- "defaults": {"card_norm": [0.065, 0.56, 0.87, 0.37], "background": [246, 244, 239], "accent": [225, 47, 76], "lift": 0.42},
- "designed_from": {"editor": "neutral-demo", "note": "Designed for the approved single-speaker portrait-matte apply path."},
- "match": {"rounds": 0, "left_over": "Owner visual acceptance is still required."},
- "generalization": {"tests": [], "verdict": "this_clip_only"},
+ "params": {
+  "type": "object",
+  "properties": {
+   "card_norm": {
+    "type": "array",
+    "minItems": 4,
+    "maxItems": 4,
+    "items": {
+     "type": "number"
+    }
+   },
+   "background": {
+    "type": "array",
+    "minItems": 3,
+    "maxItems": 3,
+    "items": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    }
+   },
+   "accent": {
+    "type": "array",
+    "minItems": 3,
+    "maxItems": 3,
+    "items": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    }
+   },
+   "lift": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "radius_frac": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 0.5
+   },
+   "accent_bar": {
+    "type": "boolean"
+   },
+   "grid": {
+    "type": "object",
+    "properties": {
+     "step_frac": {
+      "type": "number",
+      "minimum": 0.005,
+      "maximum": 0.5
+     },
+     "color": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255
+      }
+     },
+     "width_frac": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.05
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "additionalProperties": false
+ },
+ "defaults": {
+  "card_norm": [
+   0.065,
+   0.56,
+   0.87,
+   0.37
+  ],
+  "background": [
+   246,
+   244,
+   239
+  ],
+  "accent": [
+   225,
+   47,
+   76
+  ],
+  "lift": 0.42
+ },
+ "designed_from": {
+  "editor": "neutral-demo",
+  "note": "Designed for the approved single-speaker portrait-matte apply path."
+ },
+ "match": {
+  "rounds": 0,
+  "left_over": "Owner visual acceptance is still required."
+ },
+ "generalization": {
+  "tests": [],
+  "verdict": "this_clip_only"
+ },
  "status": "draft"
 }
