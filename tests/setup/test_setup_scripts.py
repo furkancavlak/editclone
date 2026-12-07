@@ -3,6 +3,7 @@ relies on before every command. The full setup (downloads) is proven by hand, no
 from __future__ import annotations
 
 import json
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -62,6 +63,22 @@ def test_fingerprint_depends_on_extras_and_is_stable():
     assert a == B.engine_fingerprint(["loudness", "ocr"])
     assert a != B.engine_fingerprint(["loudness"])
     assert len(a) == 16
+
+
+def test_matte_models_are_verified_and_notice_is_copied(empty_home, monkeypatch):
+    data = b"model bytes"
+    info = {"file": "test.onnx", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "url": "https://invalid.example/test.onnx", "license": "Apache-2.0", "source": "test"}
+    target = empty_home / "models" / "matte" / info["file"]
+    target.parent.mkdir(parents=True)
+    target.write_bytes(data)
+    monkeypatch.setattr(B, "_matte_manifest", lambda: {"models": {"modnet": info, "mediapipe": info}})
+    monkeypatch.setattr(B.shutil, "disk_usage", lambda _path: type("D", (), {"free": 1_000_000_000})())
+    cfg = {}
+    B.step_matte(cfg, "modnet", ["matte"])
+    assert B._valid_pinned_file(target, info)
+    assert (target.parent / "NOTICE.txt").read_text(encoding="utf-8").startswith("Person-matting model notice")
+    assert cfg["env"][P.env("MATTE_MODELS")] == str(target.parent)
 
 
 def test_hyperframes_wanted_is_the_pinned_version():

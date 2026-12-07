@@ -18,7 +18,7 @@ def test_every_command_has_a_parser_and_a_target():
     sub = next(a for a in parser._actions if a.dest == "command")
     assert set(sub.choices) == set(cli.COMMANDS) == {
         "doctor", "measure", "card", "plan", "validate", "render", "check", "view", "run",
-        "prepare", "frames", "collate", "verify", "library", "apply", "sbs", "voice", "gates", "brief",
+        "prepare", "frames", "collate", "verify", "library", "apply", "sbs", "voice", "gates", "brief", "matte",
     }
 
 

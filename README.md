@@ -55,7 +55,7 @@ Settings, all optional: `EDITCLONE_WHISPER_MODEL` (default `large-v3-turbo`, nev
 
 | Runs on your computer (free, open source, no account) | Runs in Claude (your own subscription) |
 |---|---|
-| The engine: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, local Whisper (faster-whisper), HyperFrames (Node), optional EasyOCR and DeepFilterNet. | The agents of the skill: watchers that look at every frame, the interpreter that turns the timeline into rules, effect builders that re-draw an effect, the planner that writes the edit, the reviewer of the voice cut. |
+| The engine: `prepare`, `frames`, `collate`, `verify`, `library`, `brief`, `voice`, `matte`, `apply`, `sbs`, `gates`, `doctor`. FFmpeg, local Whisper (faster-whisper), HyperFrames (Node), MODNet/ONNX Runtime with MediaPipe and plain-card fallbacks, optional EasyOCR and DeepFilterNet. | The agents of the skill: watchers that look at every frame, the interpreter that turns the timeline into rules, effect builders that re-draw an effect, the planner that writes the edit, the reviewer of the voice cut. |
 
 **You need a Claude subscription with Claude Code** (the agents run on it). EditClone has no paid tier, key or server of its own, and it never calls a model from the engine. Videos, frames and sound stay on your disk; the agents read the prepared strips through Claude Code like any other file you show it.
 
@@ -73,7 +73,7 @@ Learning is the expensive part and happens once per editor; a learned editor is 
 - **Learn where an editor cuts speech.** That needs the uncut raw recording and the editor's final of the same recording. The reel we learned from had been cut before it reached the editor, so no cut rule exists yet.
 - **Use the editor's fonts.** Re-drawings use open fonts (Inter), so text is close to the original but not the same typeface.
 - **Hear.** Watchers read words and sound-hit times; which music or sound effect was used is not learned.
-- **Re-draw everything.** Text motion, wipes, zooms, light leaks, pages and layered depth can be re-drawn; cutting a person out of the background, custom 3D models or smoke cannot, and the library says so (`not_reproducible`).
+- **Re-draw everything.** Text motion, wipes, zooms, light leaks, pages and layered depth can be re-drawn. A single portrait speaker can be matted locally for card composites; custom 3D models, smoke and fluids still cannot, and the library says so (`not_reproducible`).
 - **Reorder footage in apply.** Kept ranges must follow the recording's order.
 
 ## Privacy
@@ -92,7 +92,7 @@ install https://github.com/furkancavlak/editclone
 
 Then just ask Claude, in your own words: "learn this editor from these finished videos: ...", "edit my raw recording with <editor name>". To update: "update EditClone" (Claude pulls the clone and runs the setup again).
 
-What the setup puts on your computer: a Python environment with the engine in `~/.editclone/` (portable Node.js there too when yours is missing or old), FFmpeg through winget (Windows) or Homebrew (macOS) when missing, HyperFrames and its headless Chrome, the speech model (faster-whisper large-v3-turbo) in the Hugging Face cache, OCR weights for the text gate, and your library in `~/editclone-library`. Speech uses your NVIDIA GPU only when a test transcription on it works; otherwise the CPU (same words, slower). `editclone where` shows every path; `editclone setup` can be run again at any time and skips what is already there.
+What the setup puts on your computer: a Python environment with the engine in `~/.editclone/` (portable Node.js there too when yours is missing or old), FFmpeg through winget (Windows) or Homebrew on macOS when missing, HyperFrames and its headless Chrome, the speech model, OCR weights, pinned MODNet and MediaPipe person-matting models with their NOTICE, and your library in `~/editclone-library`. Speech uses your NVIDIA GPU only when a test transcription on it worked; otherwise the CPU. `editclone where` shows every path; `editclone setup` can be run again and skips files already present.
 
 While this repository is private, cloning needs your git access to it (for example `gh auth login`).
 

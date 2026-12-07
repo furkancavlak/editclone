@@ -36,6 +36,7 @@ NAMES = (
     "design",
     "used-objects",
     "planner-inputs",
+    "matte",
 )
 
 _GATE_IDS = (

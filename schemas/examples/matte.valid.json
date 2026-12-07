@@ -1,0 +1,11 @@
+{
+ "schema": "editmetry.matte/v1",
+ "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "output": {"width": 1080, "height": 1920, "fps": 30, "frames": 2},
+ "backend": {"requested": "auto", "used": "modnet", "provider": "CPUExecutionProvider", "model_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+ "processor": "matte-rgb-v1",
+ "cache_key": "0123456789abcdef",
+ "unique_masks": 2,
+ "bytes": 2048,
+ "frames": [{"out_f": 0, "raw_f": 0, "file": "masks/raw-00000000.png"}, {"out_f": 1, "raw_f": 1, "file": "masks/raw-00000001.png"}]
+}

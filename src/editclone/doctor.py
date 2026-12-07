@@ -24,10 +24,12 @@ REQUIRED = {
     "scenedetect": ("scenedetect", "measure"), "librosa": ("librosa", "measure"), "scipy": ("scipy", "voice"),
     "soundfile": ("soundfile", "voice"), "faster_whisper": ("faster-whisper", "voice, measure, prepare"),
     "jsonschema": ("jsonschema", "verify, library, apply"), "PIL": ("Pillow", "apply (effect recipes), sbs"),
+    "onnxruntime": ("onnxruntime", "MODNet person matting"),
 }
 # import name -> (distribution, what happens without it, how to add it)
 OPTIONAL = {"easyocr": ("easyocr", "the text gate of `editclone gates` reports SKIPPED", "pip install -e .[ocr]"),
-            "pyloudnorm": ("pyloudnorm", "the voice chain uses its built-in BS.1770 loudness (same algorithm)", "pip install -e .[loudness]")}
+            "pyloudnorm": ("pyloudnorm", "the voice chain uses its built-in BS.1770 loudness (same algorithm)", "pip install -e .[loudness]"),
+            "mediapipe": ("mediapipe", "matting falls from MODNet directly to a plain card", "pip install -e .[matte]")}
 FFMPEG_FILTERS_REQUIRED = ("scale", "pad", "hstack", "blend", "lutrgb", "loudnorm", "ebur128", "trim", "fps")
 NODE_MIN = (22, 19)
 
@@ -124,6 +126,12 @@ def check_models() -> list[dict]:
     from editclone.voice import transcribe
 
     out = []
+    from editclone.matte import backends as matte_backends
+
+    for name, required in (("modnet", True), ("mediapipe", False)):
+        ok, why = matte_backends.valid_model(name)
+        out.append(_line("matte " + name, OK if ok else (MISSING if required else WARN), why,
+                         "run `editclone setup --matte auto`" if not ok else "", required=required))
     ok, where = transcribe.model_ready()
     name = transcribe.model_name()
     out.append(_line("speech model", OK if ok else MISSING, "faster-whisper %s %s" % (name, "found" if ok else "not found in %s" % where),

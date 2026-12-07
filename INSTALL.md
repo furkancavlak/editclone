@@ -31,7 +31,7 @@ Check: `git -C "$HOME/editclone" log --oneline -1` prints a commit and `$HOME/ed
 
    (PowerShell instead: `& "$HOME\editclone\bin\editclone.cmd" setup`. Both run `scripts/bootstrap.py`; with no Python on the computer the launcher prints the one command the user has to run.)
 
-What it does, first thing: copies `skill/` to `~/.claude/skills/editclone/` (a copy, never a link) and writes this clone's engine command by its full path into the copy (`ENGINE.md` and the marked block in its `SKILL.md`), so the skill works with nothing on the PATH. Then: a Python environment with the engine in `~/.editclone/`, FFmpeg, Node.js, HyperFrames, the speech model, OCR weights, the library folder `~/editclone-library`, and a final `doctor`. Every step is skipped when already done; running it again is always safe.
+What it does, first thing: copies `skill/` to `~/.claude/skills/editclone/` (a copy, never a link) and writes this clone's engine command by its full path into the copy (`ENGINE.md` and the marked block in its `SKILL.md`), so the skill works with nothing on the PATH. Then: a Python environment with the engine in `~/.editclone/`, FFmpeg, Node.js, HyperFrames, the speech model, OCR weights, pinned person-matting models (about 26.2 MB plus their NOTICE), the library folder `~/editclone-library`, and a final `doctor`. Every step is skipped when already done; running it again is always safe.
 
 ## 4. Read its last line
 

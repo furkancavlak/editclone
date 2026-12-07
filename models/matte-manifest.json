@@ -1,0 +1,21 @@
+{
+ "schema": "editclone.matte-models/v1",
+ "models": {
+  "modnet": {
+   "file": "modnet-photographic-onnx-v1.onnx",
+   "url": "https://huggingface.co/webnn/modnet/resolve/main/onnx/model.onnx",
+   "bytes": 25888640,
+   "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+   "license": "Apache-2.0",
+   "source": "ZHKKKe/MODNet official photographic checkpoint; community ONNX export documented by the upstream project"
+  },
+  "mediapipe": {
+   "file": "mediapipe-selfie-segmenter-float16-v1.tflite",
+   "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+   "bytes": 249537,
+   "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
+   "license": "Apache-2.0",
+   "source": "Google MediaPipe Selfie Segmenter, general 256x256 float16 model"
+  }
+ }
+}

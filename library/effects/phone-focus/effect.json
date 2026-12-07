@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.effect/v1", "name": "phone-focus", "title": "Phone focus", "summary": "A drawn phone pushes toward a normalized target region with an absolute deterministic camera curve.",
+ "class": "redrawable", "kind": "overlay", "duration_f": 45,
+ "params": {"type": "object", "properties": {"title": {"type": "string"}, "target": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}, "scale_to": {"type": "number", "minimum": 1, "maximum": 4}, "accent": {"type": "string"}}, "additionalProperties": false},
+ "defaults": {"title": "FOCUS", "target": [0.12, 0.58, 0.76, 0.16], "scale_to": 2.2, "accent": "#ef3340"},
+ "designed_from": {"editor": "neutral-demo", "note": "Original phone push-in recipe using synthetic screen content."},
+ "match": {"rounds": 0, "left_over": "Owner visual acceptance is still required."}, "generalization": {"tests": [], "verdict": "this_clip_only"}, "status": "draft"
+}

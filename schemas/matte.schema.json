@@ -1,0 +1,18 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "editmetry.matte/v1",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "editmetry.matte/v1"},
+  "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "output": {"type": "object", "properties": {"width": {"type": "integer", "minimum": 16}, "height": {"type": "integer", "minimum": 16}, "fps": {"type": "integer", "minimum": 1}, "frames": {"type": "integer", "minimum": 1}}, "required": ["width", "height", "fps", "frames"], "additionalProperties": false},
+  "backend": {"type": "object", "properties": {"requested": {"enum": ["auto", "modnet", "mediapipe"]}, "used": {"enum": ["modnet", "mediapipe", "plain_card"]}, "provider": {"type": "string"}, "model_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}, "required": ["requested", "used", "provider", "model_sha256"], "additionalProperties": false},
+  "processor": {"type": "string", "minLength": 1},
+  "cache_key": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+  "unique_masks": {"type": "integer", "minimum": 0},
+  "bytes": {"type": "integer", "minimum": 0},
+  "frames": {"type": "array", "items": {"type": "object", "properties": {"out_f": {"type": "integer", "minimum": 0}, "raw_f": {"type": "integer", "minimum": 0}, "file": {"type": "string", "pattern": "^masks/raw-[0-9]{8}\\.png$"}}, "required": ["out_f", "raw_f", "file"], "additionalProperties": false}}
+ },
+ "required": ["schema", "source_sha256", "output", "backend", "processor", "unique_masks", "bytes", "frames"],
+ "additionalProperties": false
+}

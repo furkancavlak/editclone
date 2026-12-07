@@ -13,7 +13,7 @@ What it does, each step skipped when already done:
   0. plain clone only: installs the skill (~/.claude/skills/<name>/, a copy, never a link)
   1. finds Python 3.12+ (installs it user-level with uv / winget / brew when none is there)
   2. creates a virtual environment in the per-user folder (~/.editclone/venv; EDITCLONE_HOME moves it)
-  3. installs the engine from this plugin folder, editable, with the ocr and loudness extras
+  3. installs the engine from this plugin folder, editable, with the ocr, loudness and matte extras
   4. sets the library folder (~/editclone-library) unless EDITCLONE_LIBRARY is set
   5. finds FFmpeg (a full build); installs it with winget (Windows) or brew (macOS) when missing
   6. finds Node.js 22.19+, else unpacks the official portable Node into ~/.editclone/tools;
@@ -21,8 +21,9 @@ What it does, each step skipped when already done:
   7. downloads the speech model (faster-whisper large-v3-turbo, ~1.6 GB) into the Hugging Face cache
   8. picks the speech device: GPU only when a real transcription on it works (installs the CUDA
      libraries into the venv when a GPU is there but they are missing), else CPU
-  9. downloads the EasyOCR weights for the text gate
- 10. ends with `editclone doctor`
+  9. downloads pinned person-matting models with their licence NOTICE
+ 10. downloads the EasyOCR weights for the text gate
+ 11. ends with `editclone doctor`
 
 The engine itself never downloads anything; this script is the one place that does, and only here.
 Settings it decides are written to ~/.editclone/config.json ("env"); the launcher applies them, and a
@@ -53,10 +54,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import product as P  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]      # the plugin folder (changes on every plugin update) or the clone
-SETUP_VERSION = 1                                # bump when an existing setup must re-run after an update
+SETUP_VERSION = 2                                # bump when an existing setup must re-run after an update
 WIN = os.name == "nt"
 MAC = sys.platform == "darwin"
-EXTRAS_DEFAULT = ("ocr", "loudness")
+EXTRAS_DEFAULT = ("ocr", "loudness", "matte")
 NODE_FALLBACK = "v22.19.0"
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 OCR_FILES = ("craft_mlt_25k.pth", "english_g2.pth", "latin_g2.pth")
@@ -866,6 +867,58 @@ def step_ocr(cfg: dict, extras: list[str]) -> None:
         say("ocr weights could not be downloaded; the text gate will say SKIPPED until they are")
 
 
+def _matte_manifest() -> dict:
+    return json.loads((ROOT / "models" / "matte-manifest.json").read_text(encoding="utf-8"))
+
+
+def _valid_pinned_file(path: Path, info: dict) -> bool:
+    return (path.is_file() and path.stat().st_size == int(info["bytes"])
+            and hashlib.sha256(path.read_bytes()).hexdigest() == info["sha256"])
+
+
+def _download_pinned(path: Path, info: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".part-%d" % os.getpid())
+    temp.unlink(missing_ok=True)
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with urllib.request.urlopen(info["url"], timeout=120) as source, temp.open("wb") as target:
+            while block := source.read(1 << 20):
+                target.write(block)
+                digest.update(block)
+                size += len(block)
+        if size != int(info["bytes"]) or digest.hexdigest() != info["sha256"]:
+            raise StepError("downloaded matte model failed size/SHA-256 verification: %s" % path.name)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def step_matte(cfg: dict, selection: str, extras: list[str]) -> None:
+    if selection == "none" or "matte" not in extras:
+        say("person matting: not installed (apply uses the plain-card fallback)")
+        return
+    models = _matte_manifest()["models"]
+    wanted = ("modnet", "mediapipe") if selection == "auto" else (selection,)
+    folder = home() / "models" / "matte"
+    cfg.setdefault("env", {})[P.env("MATTE_MODELS")] = str(folder)
+    free = shutil.disk_usage(home()).free
+    need = sum(int(models[name]["bytes"]) for name in wanted)
+    if free < need + 50_000_000:
+        raise StepError("person-matting models need %.1f MB plus working room; only %.1f MB is free" % (need / 1e6, free / 1e6))
+    for name in wanted:
+        info = models[name]
+        target = folder / info["file"]
+        if _valid_pinned_file(target, info):
+            say("person matting %s: present (%.1f MB)" % (name, target.stat().st_size / 1e6))
+            continue
+        say("downloading person matting %s (%.1f MB, SHA-256 pinned)" % (name, int(info["bytes"]) / 1e6))
+        _download_pinned(target, info)
+    shutil.copy2(ROOT / "models" / "MATTE_NOTICE.txt", folder / "NOTICE.txt")
+    say("person matting NOTICE: %s" % (folder / "NOTICE.txt"))
+
+
 # ---------------------------------------------------------------- lock
 
 def _pid_alive(pid: int) -> bool:
@@ -932,6 +985,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-ocr", action="store_true", help="skip the OCR extra (PyTorch, large); the text gate then says SKIPPED")
     ap.add_argument("--no-speech", action="store_true", help="do not download the speech model now")
     ap.add_argument("--no-cuda-libs", action="store_true", help="never install the CUDA libraries; use the CPU when they are missing")
+    ap.add_argument("--matte", choices=["auto", "modnet", "mediapipe", "none"], default="auto",
+                    help="person-matting models to prepare (default: MODNet plus MediaPipe fallback)")
     ap.add_argument("--dev", action="store_true", help="also install the test tools (pytest)")
     sk = ap.add_mutually_exclusive_group()
     sk.add_argument("--install-skill", dest="install_skill", action="store_true", default=None,
@@ -956,6 +1011,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.force and is_installed(cfg) and not args.dev:
             say("already set up (%s); checking with doctor" % home())
         extras = [e for e in cfg.get("extras", list(EXTRAS_DEFAULT)) if not (args.no_ocr and e == "ocr")]
+        if args.matte == "none":
+            extras = [e for e in extras if e != "matte"]
+        elif "matte" not in extras:
+            extras.append("matte")
         if not args.no_ocr and "ocr" not in extras and not cfg.get("extras_tried_ocr"):
             extras.append("ocr")
         if args.dev and "dev" not in extras:
@@ -991,6 +1050,8 @@ def main(argv: list[str] | None = None) -> int:
             step_speech(cfg)
             step_gpu(cfg, allow_cuda_libs=not args.no_cuda_libs, force=args.force)
             save_config(cfg)
+        step_matte(cfg, args.matte, extras)
+        save_config(cfg)
         step_ocr(cfg, extras)
         cfg["root"] = str(ROOT)
         say("checking everything with doctor")

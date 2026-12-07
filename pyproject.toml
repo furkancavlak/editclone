@@ -27,6 +27,8 @@ dev = ["pytest>=8"]
 ocr = ["easyocr>=1.7"]
 # voice loudness through pyloudnorm (MIT); without it the same BS.1770 algorithm built into editclone is used
 loudness = ["pyloudnorm>=0.1"]
+# person matting: MODNet default and MediaPipe fallback; setup downloads their pinned model files
+matte = ["onnxruntime>=1.20", "mediapipe>=0.10.20"]
 
 [project.scripts]
 editclone = "editclone.cli:main"

@@ -1,0 +1,8 @@
+{
+ "schema": "editmetry.effect/v1", "name": "glow-steps", "title": "Glow steps", "summary": "A neon ladder draws exactly the supplied steps and highlights them in order.",
+ "class": "redrawable", "kind": "overlay", "duration_f": 90,
+ "params": {"type": "object", "properties": {"title": {"type": "string"}, "steps": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"type": "string", "minLength": 1}}, "color": {"type": "string"}, "active": {"type": "integer", "minimum": -1}}, "required": ["steps"], "additionalProperties": false},
+ "defaults": {"title": "A CLEAR PATH", "steps": ["START", "BUILD", "PROVE", "SHIP"], "color": "#ff294d", "active": -1},
+ "designed_from": {"editor": "neutral-demo", "note": "Original dark dotted ladder composition inspired only by the supplied layout reference."},
+ "match": {"rounds": 0, "left_over": "Motion was not observable in the still reference; highlight order is designed, not learned."}, "generalization": {"tests": [], "verdict": "this_clip_only"}, "status": "draft"
+}
