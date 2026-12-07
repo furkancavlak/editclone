@@ -86,7 +86,7 @@ Then watch `OUT/final.mp4` frame by frame (`editclone prepare` strips or extract
 - (c) Did it come from THIS script? Could it be dropped into another video unchanged? Then it is decoration.
 - (d) Would the editor deliver this? Go through `profile.never` and `profile.checks` one by one.
 
-Any "no" (or "yes" to a, b, the second part of c) -> fix, render, check again. Only scene CONTENT is judged; the alphabet stays identical on purpose. When it passes, append one entry to the editor's `used-objects.json`: `{"video": ..., "date": "YYYY-MM-DD", "object": ..., "scenes": [...]}`, then show the owner.
+Fix, render and check again ONLY on a real violation: (a) yes; (b) yes without the owner's permission; (c) it could be dropped into another video unchanged; (d) no. Accept the object when it is not copied from the references, does not repeat an earlier object without permission, belongs to this script and passes the profile checks. Correct answers ("no" to a and b) never trigger a re-render. Only scene CONTENT is judged; the alphabet stays identical on purpose. When it passes, append one entry to the editor's `used-objects.json`: `{"video": ..., "date": "YYYY-MM-DD", "object": ..., "scenes": [...]}`, then show the owner.
 
 ## Approved object visibility
 
