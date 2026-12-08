@@ -87,7 +87,7 @@ Sonra Claude'a kendi cümlenle söyle: "bu bitmiş videolardan editörü öğren
 
 Kurulumun bilgisayara koydukları: `~/.editclone/` altında motorun Python ortamı (Node.js yoksa ya da eskiyse taşınabilir Node da oraya), FFmpeg yoksa winget (Windows) ya da Homebrew (macOS) ile, HyperFrames ve başsız Chrome'u, Hugging Face önbelleğine konuşma modeli (faster-whisper large-v3-turbo), yazı kapısı için OCR ağırlıkları ve `~/editclone-library` altında kütüphanen. Konuşma, NVIDIA GPU'da yalnız orada bir deneme yazıya dökme çalışırsa koşar; yoksa işlemcide (aynı kelimeler, daha yavaş). `editclone where` bütün yolları gösterir; `editclone setup` her zaman yeniden çalıştırılabilir ve var olanı atlar.
 
-Depo gizliyken indirmek için depoya git erişimin gerekir (örneğin `gh auth login`).
+Depo herkese açık: indirmek için GitHub hesabı ya da giriş gerekmez. İndirme başarısız olursa Claude önce adresi, deponun erişilebilir olup olmadığını ve git'in hata mesajını kontrol eder; giriş yapmanı yalnız kaynak gerçekten gizli bir depoysa (örneğin kendi gizli kopyan) ister.
 
 **Ya da eklenti olarak** (`/plugin` komutunun olduğu yerde, örneğin terminaldeki Claude Code; VS Code eklentisinde yok): `/plugin marketplace add furkancavlak/editclone`, sonra `/plugin install editclone@editclone`; kabuktan: `claude plugin marketplace add furkancavlak/editclone` ve `claude plugin install editclone@editclone`. İkisinden birini kullan, ikisini birden değil.
 
