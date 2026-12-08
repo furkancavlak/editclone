@@ -94,7 +94,7 @@ Then just ask Claude, in your own words: "learn this editor from these finished 
 
 What the setup puts on your computer: a Python environment with the engine in `~/.editclone/` (portable Node.js there too when yours is missing or old), FFmpeg through winget (Windows) or Homebrew on macOS when missing, HyperFrames and its headless Chrome, the speech model, OCR weights, pinned MODNet and MediaPipe person-matting models with their NOTICE, and your library in `~/editclone-library`. Speech uses your NVIDIA GPU only when a test transcription on it worked; otherwise the CPU. `editclone where` shows every path; `editclone setup` can be run again and skips files already present.
 
-The repository is public: cloning it needs no GitHub account or login. If a clone fails, Claude first checks the URL, whether the repository is reachable and git's own error message; it asks you to sign in only when the source really is a private repository (for example your own private fork).
+The repository is public: cloning it needs no GitHub account or login. If cloning from a URL fails, Claude first checks the URL, whether the repository is reachable and git's own error message; it asks you to sign in only when the source really is a private repository (for example your own private fork). A local folder or a `.bundle` file never needs a login: Claude checks the path or the file and git's error message.
 
 **Or as a plugin** (where `/plugin` is available, e.g. Claude Code in a terminal; not in the VS Code extension): `/plugin marketplace add furkancavlak/editclone`, then `/plugin install editclone@editclone`; from a shell: `claude plugin marketplace add furkancavlak/editclone` and `claude plugin install editclone@editclone`. Use one way, not both.
 
